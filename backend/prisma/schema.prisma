@@ -13,24 +13,30 @@ datasource db {
   provider = "postgresql"
 }
 
-
 model User {
-  userId        Int      @id @default(autoincrement())
-  email         String   @unique
-  passwordHash  String
-  userName      String
-  firstName     String
-  lastName      String
-  phone         String?
-  role          Role     @default(PLAYER)
-  location      String?
-  profileImage  String?
-  isActive      Boolean  @default(true)
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  userId       Int      @id @default(autoincrement())
+  email        String   @unique
+  passwordHash String
+  userName     String   @unique
+  firstName    String
+  lastName     String
+  phone        String   @unique
+  role         Role     @default(PLAYER)
+  location     String?
+  profileImage String?
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
-  arena         Arena?   @relation(fields: [arenaId], references: [arenaId])
-  arenaId       Int?     // FK to Arena if user is an ARENA_OWNER
+  arena   Arena? @relation(fields: [arenaId], references: [arenaId])
+  arenaId Int?
+
+  bookings     Booking[]
+
+    // Squad info
+  squadId   Int?
+  squadRole    SquadRole?
+  squad     Squad?     @relation(fields: [squadId], references: [squadId])
 }
 
 // USER ENUM
@@ -41,19 +47,92 @@ enum Role {
 }
 
 model Arena {
-  arenaId      Int      @id @default(autoincrement())
-  arenaName    String
-  location     String
-  address      String
-  latitude     Float?
-  longitude    Float?
-  description  String?
-  rating       Float?
-  isVerified   Boolean  @default(false)
+  arenaId     Int     @id @default(autoincrement())
+  arenaName   String
+  location    String
+  address     String
+  latitude    Float?
+  longitude   Float?
+  description String?
+  rating      Float?
+  isVerified  Boolean @default(false)
+  arenaPhone  Int?
 
-  // One arena → many users
-  users        User[]
+  users  User[]
+  courts Court[]
 
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Court {
+  courtId   Int     @id @default(autoincrement())
+  courtName String
+  courtType String?
+  arenaId   Int
+  arena     Arena   @relation(fields: [arenaId], references: [arenaId])
+  slots     Slot[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Slot {
+  slotId     Int      @id @default(autoincrement())
+
+  courtId    Int
+  court      Court    @relation(fields: [courtId], references: [courtId])
+
+  startTime  DateTime
+  endTime    DateTime
+
+  price      Float?
+
+  bookings   Booking[]
+
+  createdAt  DateTime @default(now())   
+  updatedAt  DateTime @updatedAt
+}
+
+model Booking {
+  bookingId Int @id @default(autoincrement())
+
+  userId Int
+  user   User @relation(fields: [userId], references: [userId])
+
+  slotId Int
+  slot   Slot @relation(fields: [slotId], references: [slotId])
+
+  status BookingStatus @default(PENDING)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, slotId])
+}
+
+enum BookingStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+model Squad {
+  squadId   Int      @id @default(autoincrement())
+  squadName String   @unique
+  squadLogo String?
+  squadXP   Int      @default(0)
+  squadPowerRating Int?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  users     User[]
+}
+
+enum SquadRole {
+  CAPTAIN
+  VICE_CAPTAIN
+  PLAYER
 }

@@ -4,7 +4,9 @@ import { AppService } from './app.service.js';
 import { AuthModule } from './auth/auth.module.js';
 
 @Module({
-  imports: [AuthModule],
+  imports: [AuthModule,
+            AuthModule,
+  ],
   controllers: [AppController],
   providers: [AppService],
 })
