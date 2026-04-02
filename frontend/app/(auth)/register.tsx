@@ -1,16 +1,15 @@
 import {
   View,
-  Text,
-  Image,
-  StyleSheet,
-  TextInput,
-  TouchableOpacity,
-  ImageBackground,
-  Alert,
+  Alert
 } from "react-native";
 import { router } from "expo-router";
 import { useState } from "react";
 import { registerPlayer } from "../../api/auth.api";
+import AuthCard from "@/components/auth/AuthCard";
+import SwitchLink from "@/components/auth/SwitchLink";
+import PrimaryButton from "@/components/auth/PrimaryButton";
+import AuthInput from "@/components/auth/AuthInput";
+import AuthHeader from "@/components/auth/AuthHeader";
 
 export default function RegisterScreen() {
 
@@ -67,163 +66,22 @@ export default function RegisterScreen() {
   };
 
   return (
-    <View style={styles.bg}>
-      
-        <Image
-          source={require("../../assets/images/logo.png")}
-          style={styles.logo}
-        />
-        <Text style={styles.title}>Create an Account</Text>
+    <View>
+      <AuthHeader title="Create an Account" />
 
-        <View style={styles.card}>
+        <AuthCard>
+          <AuthInput placeholder="Username" value={userName} onChangeText={setUserName} />
+          <AuthInput placeholder="First Name" value={firstName} onChangeText={setFirstName} />
+          <AuthInput placeholder="Last Name" value={lastName} onChangeText={setLastName} />
+          <AuthInput placeholder="Phone" value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
+          <AuthInput placeholder="Email" value={email} onChangeText={setEmail} keyboardType="email-address" />
+          <AuthInput placeholder="Password" value={password} onChangeText={setPassword} secureTextEntry />
+          <AuthInput placeholder="Confirm Password" value={confirmPassword} onChangeText={setConfirmPassword} secureTextEntry />
 
-          <TextInput
-            placeholder="Username"
-            placeholderTextColor="#dbdbdbe2"
-            style={styles.input}
-            value={userName}
-            onChangeText={setUserName}
-          />
-
-          <TextInput
-            placeholder="First Name"
-            placeholderTextColor="#dbdbdbe2"
-            style={styles.input}
-            value={firstName}
-            onChangeText={setFirstName}
-          />
-
-          <TextInput
-            placeholder="Last Name"
-            placeholderTextColor="#dbdbdbe2"
-            style={styles.input}
-            value={lastName}
-            onChangeText={setLastName}
-          />
-
-          <TextInput
-            placeholder="Phone"
-            placeholderTextColor="#dbdbdbe2"
-            style={styles.input}
-            value={phone}
-            onChangeText={setPhone}
-          />
-
-          <TextInput
-            placeholder="Email"
-            placeholderTextColor="#dbdbdbe2"
-            style={styles.input}
-            value={email}
-            onChangeText={setEmail}
-          />
-
-          <TextInput
-            placeholder="Password"
-            placeholderTextColor="#dbdbdbe2"
-            secureTextEntry
-            style={styles.input}
-            value={password}
-            onChangeText={setPassword}
-          />
-
-          <TextInput
-            placeholder="Confirm Password"
-            placeholderTextColor="#dbdbdbe2"
-            secureTextEntry
-            style={styles.input}
-            value={confirmPassword}
-            onChangeText={setConfirmPassword}
-          />
-
-          <TouchableOpacity style={styles.primaryBtn} onPress={handleRegister}>
-            <Text style={styles.primaryText}>Create Account</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity onPress={() => router.replace("/(auth)/login")}>
-            <Text style={styles.switchText}>
-              Already have an account? Sign In
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity onPress={() => router.replace("/(auth)/arena-owner-register")}>
-            <Text style={styles.switchText}>
-              Register as Arena Owner? Here
-            </Text>
-          </TouchableOpacity>
-
-        </View>
-      </View>
+          <PrimaryButton label="Create Account" onPress={handleRegister} />
+          <SwitchLink label="Already have an account? Sign In" onPress={() => router.replace("/(auth)/login")} />
+          <SwitchLink label="Register as Arena Owner? Here" onPress={() => router.replace("/(auth)/arena-owner-register")} />
+        </AuthCard>
+    </View>
   );
-}
-
-const styles = StyleSheet.create({
-  bg: {
-    flex: 1,
-  },
-  overlay: {
-    flex: 1,
-    justifyContent: "center",
-    padding: 20,
-  },
-  logo: {
-    width: 200,
-    height: 100,
-    alignSelf: "center",
-    marginBottom: 20,
-    resizeMode: "contain",
-  },
-  title: {
-    color: "#fff",
-    fontSize: 28,
-    fontWeight: "700",
-    marginBottom: 20,
-  },
-  card: {
-    backgroundColor: "rgba(255, 255, 255, 0)",
-    borderRadius: 20,
-    padding: 20,
-    marginBottom: 30,
-  },
-  label: {
-    color: "#fff",
-    fontSize: 14,
-    fontWeight: "500",
-    marginBottom: 6,
-  },
-  input: {
-    backgroundColor: "#ffffff3d",
-    borderRadius: 12,
-    padding: 14,
-    color: "#ffffff",
-    marginBottom: 12,
-  },
-  primaryBtn: {
-    backgroundColor: "#42cc62",
-    padding: 15,
-    borderRadius: 14,
-    alignItems: "center",
-    marginTop: 10,
-  },
-  primaryText: {
-    color: "rgba(0, 0, 0, 0.63)",
-    fontWeight: "600",
-    fontSize: 16,
-  },
-  googleBtn: {
-    borderWidth: 1,
-    borderColor: "#fff",
-    padding: 15,
-    borderRadius: 14,
-    alignItems: "center",
-    marginTop: 12,
-  },
-  googleText: {
-    color: "#fff",
-    fontSize: 15,
-  },
-  switchText: {
-    color: "#e63946",
-    textAlign: "center",
-    marginTop: 16,
-  },
-});
+};

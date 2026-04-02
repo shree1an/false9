@@ -1,17 +1,16 @@
 import {
   View,
-  Text,
-  StyleSheet,
-  TextInput,
-  TouchableOpacity,
-  ImageBackground,
-  Alert,
-  Image,
+  Alert
 } from "react-native";
 import { router } from "expo-router";
 import { useState } from "react";
 import { registerArenaOwner } from "../../api/auth.api";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import AuthHeader from "@/components/auth/AuthHeader";
+import AuthCard from "@/components/auth/AuthCard";
+import AuthInput from "@/components/auth/AuthInput";
+import PrimaryButton from "@/components/auth/PrimaryButton";
+import SwitchLink from "@/components/auth/SwitchLink";
 
 export default function ArenaOwnerRegister() {
 
@@ -74,143 +73,21 @@ const handleRegister = async () => {
 
   return (
     <View >
-        <Image
-          source={require("../../assets/images/logo.png")}
-          style={styles.logo}
-        />
+      <AuthHeader title="Register Arena Owner" />
 
-        <Text style={styles.title}>Register Arena Owner</Text>
+      <AuthCard>
+        <AuthInput placeholder="Username" value={userName} onChangeText={setUserName} />
+        <AuthInput placeholder="First Name" value={firstName} onChangeText={setFirstName} />
+        <AuthInput placeholder="Last Name" value={lastName} onChangeText={setLastName} />
+        <AuthInput placeholder="Phone" value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
+        <AuthInput placeholder="Email" value={email} onChangeText={setEmail} keyboardType="email-address" />
+        <AuthInput placeholder="Password" value={password} onChangeText={setPassword} secureTextEntry />
+        <AuthInput placeholder="Confirm Password" value={confirmPassword} onChangeText={setConfirmPassword} secureTextEntry />
 
-        <View style={styles.card}>
-
-          <TextInput
-            placeholder="Username"
-            placeholderTextColor="#dbdbdbe2"
-            style={styles.input}
-            value={userName}
-            onChangeText={setUserName}
-          />
-
-          <TextInput
-            placeholder="First Name"
-            placeholderTextColor="#dbdbdbe2"
-            style={styles.input}
-            value={firstName}
-            onChangeText={setFirstName}
-          />
-
-          <TextInput
-            placeholder="Last Name"
-            placeholderTextColor="#dbdbdbe2"
-            style={styles.input}
-            value={lastName}
-            onChangeText={setLastName}
-          />
-
-          <TextInput
-            placeholder="Phone"
-            placeholderTextColor="#dbdbdbe2"
-            style={styles.input}
-            value={phone}
-            onChangeText={setPhone}
-          />
-
-          <TextInput
-            placeholder="Email"
-            placeholderTextColor="#dbdbdbe2"
-            style={styles.input}
-            value={email}
-            onChangeText={setEmail}
-          />
-
-          <TextInput
-            placeholder="Password"
-            placeholderTextColor="#dbdbdbe2"
-            secureTextEntry
-            style={styles.input}
-            value={password}
-            onChangeText={setPassword}
-          />
-
-          <TextInput
-            placeholder="Confirm Password"
-            placeholderTextColor="#dbdbdbe2"
-            secureTextEntry
-            style={styles.input}
-            value={confirmPassword}
-            onChangeText={setConfirmPassword}
-          />
-
-          <TouchableOpacity style={styles.primaryBtn} onPress={handleRegister}>
-            <Text style={styles.primaryText}>Register Arena Owner</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity onPress={() => router.back()}>
-            <Text style={styles.switchText}>
-              Back to Player Registration
-            </Text>
-          </TouchableOpacity>
-
-        </View>
-      </View>
+        <PrimaryButton label="Register Arena Owner" onPress={handleRegister} />
+        <SwitchLink label="Back to Player Registration" onPress={() => router.back()} />
+      </AuthCard>
+    </View>
 
   );
 }
-
-const styles = StyleSheet.create({
-  bg: { flex: 1 },
-
-  overlay: {
-    flex: 1,
-    justifyContent: "center",
-    padding: 20,
-  },
-
-  logo: {
-    width: 120,
-    height: 120,
-    alignSelf: "center",
-    marginBottom: 20,
-    resizeMode: "contain",
-  },
-
-  title: {
-    color: "#fff",
-    fontSize: 26,
-    fontWeight: "700",
-    textAlign: "center",
-    marginBottom: 20,
-  },
-
-  card: {
-    padding: 20,
-  },
-
-  input: {
-    backgroundColor: "#ffffff3d",
-    borderRadius: 12,
-    padding: 14,
-    color: "#fff",
-    marginBottom: 12,
-  },
-
-  primaryBtn: {
-    backgroundColor: "#42cc62",
-    padding: 15,
-    borderRadius: 14,
-    alignItems: "center",
-    marginTop: 10,
-  },
-
-  primaryText: {
-    color: "#000",
-    fontWeight: "600",
-    fontSize: 16,
-  },
-
-  switchText: {
-    color: "#e63946",
-    textAlign: "center",
-    marginTop: 16,
-  },
-});
