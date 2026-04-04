@@ -35,6 +35,11 @@ export default function LoginScreen() {
       console.log('LOGIN RESPONSE:', JSON.stringify(res.data));
       await AsyncStorage.setItem("token", token);
       await AsyncStorage.setItem("user", JSON.stringify(user));
+
+      // Only save arenaId for arena owners
+      if (user.role === "ARENA_OWNER" && user.arenaId) {
+        await AsyncStorage.setItem("arenaId", String(user.arenaId));
+      }
       
 
       if (user.role === "ARENA_OWNER") {

@@ -39,6 +39,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         const userData = JSON.parse(userStr);
         setUser(userData);
 
+        if (userData.role === "ARENA_OWNER" && userData.arenaId) {
+          setArenaId(userData.arenaId);
+        }
+
         if (userData.role === "ADMIN") {
           router.replace("/(admin)");
         } else if (userData.role === "ARENA_OWNER") {

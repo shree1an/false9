@@ -22,6 +22,8 @@ export default function CourtsScreen() {
   const [error, setError] = useState<string | null>(null);
   const [showCreate, setShowCreate] = useState(false);
 
+
+  console.log('arenaId from context:', arenaId); // Add this
   // Fetch all courts
   useEffect(() => {
     if (!arenaId) return;
@@ -29,10 +31,15 @@ export default function CourtsScreen() {
     setLoading(true);
     getAllCourtsByArena(arenaId)
       .then(res => setCourts(res.data))
-      .catch(err => setError(err?.response?.data?.message || 'Failed to load courts'))
+      .catch(err => {
+        console.log('Error status:', err?.response?.status);
+        console.log('Error data:', JSON.stringify(err?.response?.data));
+        setError(err?.response?.data?.message || 'Failed to load courts');
+      })
       .finally(() => setLoading(false));
   }, [arenaId]);
-
+  
+  console.log('Fetched courts:', courts);
   // Handle creating a new court
   const handleCreateCourt = async (data: { name: string; type?: string }) => {
     if (!arenaId) return;
