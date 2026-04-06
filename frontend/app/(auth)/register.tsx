@@ -44,7 +44,7 @@ export default function RegisterScreen() {
     try {
       await registerPlayer({
         email,
-        passwordHash: password,
+        password,
         userName,
         firstName,
         lastName,

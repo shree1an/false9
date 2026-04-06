@@ -9,23 +9,23 @@ import { JwtService } from '@nestjs/jwt';
 import { RegisterDto } from './dto/register.dto.js'
 import { LoginDto } from './dto/login.dto.js'
 import { RegisterArenaDto } from './dto/arena.dto.js';
-import { UsersService } from '../user/user.service.js';
+import { UserService } from '../user/user.service.js';
 import { Role } from '../../generated/prisma/client.js';
 
 @Injectable()
 export class AuthService {
   constructor(
     private jwtService: JwtService,
-    private usersService: UsersService
+    private userService: UserService
   ) {}
 
   private async validateRegistration(dto: RegisterDto) {
-    const emailExists = await this.usersService.getUserByEmail(dto.email);
+    const emailExists = await this.userService.getUserByEmail(dto.email);
     if (emailExists) {
       throw new ConflictException('Email already exists');
     }
 
-    const usernameExists = await this.usersService.getUserByUsername(dto.userName);
+    const usernameExists = await this.userService.getUserByUsername(dto.userName);
     if (usernameExists) {
       throw new ConflictException('Username already exists');
     }
@@ -33,7 +33,7 @@ export class AuthService {
 
   // VALIDATE USER LOGIN
   private async validateLogin(dto: LoginDto) {
-    const user = await this.usersService.getUserByEmail(dto.email);
+    const user = await this.userService.getUserByEmail(dto.email);
 
     if (!user) {
       throw new UnauthorizedException('Invalid credentials');
@@ -51,6 +51,10 @@ export class AuthService {
   // RGISTER
   async register(dto: RegisterDto, role: Role) {
     await this.validateRegistration(dto);
+
+    if (!dto.password) {
+      throw new ConflictException('Password is required');
+    }
 
     const hash = await bcrypt.hash(dto.password, 10);
 

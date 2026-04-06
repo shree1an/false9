@@ -5,12 +5,12 @@ Register PLAYER
 */
 export const registerPlayer = (data: { 
     email: string; 
-    passwordHash: string;
+    password: string; 
     userName: string;
     firstName: string;
     lastName: string;
     phone: string;
-    }) => {
+}) => {
   return api.post('/auth/register', data);
 };
 

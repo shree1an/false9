@@ -1,16 +1,16 @@
 import { Injectable } from '@nestjs/common';
 import { ArenaService } from '../arena/arena.service.js';
-import { UsersService } from '../user/user.service.js';
+import { UserService } from '../user/user.service.js';
 
 @Injectable()
 export class AdminService {
   constructor(
-    private readonly usersService: UsersService,
+    private readonly userService: UserService,
     private readonly arenaService: ArenaService
   ) {}
 
   async getAllUsers() {
-    return this.usersService.getAllUsers();
+    return this.userService.getAllUsers();
   }
 
   async getAllArenas() {

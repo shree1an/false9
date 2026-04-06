@@ -2,7 +2,7 @@ import { View, Text, Button, StyleSheet } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { router } from "expo-router";
 
-export default function PlayerDashboard() {
+export default function ProfileScreen() {
   const logout = async () => {
     await AsyncStorage.removeItem("token");
     await AsyncStorage.removeItem("user");
@@ -11,7 +11,7 @@ export default function PlayerDashboard() {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Player Dashboard</Text>
+      <Text style={styles.title}>Profile</Text>
       <Button title="Logout" onPress={logout} />
     </View>
   );
@@ -19,5 +19,5 @@ export default function PlayerDashboard() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, justifyContent: "center", alignItems: "center" },
-  title: { fontSize: 24, fontWeight: "700", color: "white" },
+  title: { fontSize: 24, fontWeight: "700" },
 });
