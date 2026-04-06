@@ -139,6 +139,8 @@ model Squad {
   squadLogo String?
   squadXP   Int      @default(0)
   squadPowerRating Int?
+  squadDescription String?
+  location  String?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
