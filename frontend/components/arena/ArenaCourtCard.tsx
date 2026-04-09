@@ -56,6 +56,7 @@ export const CourtCard = ({ court }: { court: Court }) => {
           ]}
           onPressIn={() => setSchedulePressed(true)}
           onPressOut={() => setSchedulePressed(false)}
+          onPress={() => router.push(`/(arena)/court/${court.courtId}/schedule`)}
           activeOpacity={1}
         >
           <Text style={[styles.btnScheduleText, { color: C.text}]}>

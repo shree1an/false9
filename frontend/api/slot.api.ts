@@ -3,8 +3,10 @@ import { api } from './axios';
 /*
 GET ALL SLOTS BY COURT
 */
-export const getAllSlotsByCourt = (courtId: number) =>
-  api.get(`/slots/court/${courtId}`);
+export const getAllSlotsByCourt = (courtId: number, date?: string) => {
+  const params = date ? { date } : {};
+  return api.get(`/slots/court/${courtId}`, { params });
+};
 
 /*
 GET SLOT BY ID

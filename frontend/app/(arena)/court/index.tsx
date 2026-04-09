@@ -84,13 +84,43 @@ export default function CourtsScreen() {
         </View>
 
         {/* States */}
-        {loading && <ActivityIndicator size="large" color={C.primary} style={{ marginTop: 40 }} />}
-        {!loading && error && <Text style={[styles.errorText, { color: 'red' }]}>{error}</Text>}
-        {!loading && !error && courts.length === 0 && (
-          <Text style={[styles.emptyText, { color: C.textMuted }]}>
-            No courts found. Add your first court.
-          </Text>
-        )}
+        {/* Loading */}
+{loading && (
+  <ActivityIndicator
+    size="large"
+    color={C.primary}
+    style={{ marginTop: 40 }}
+  />
+)}
+
+{/* Error */}
+{!loading && error && (
+  <Text style={[styles.errorText, { color: 'red' }]}>
+    {error}
+  </Text>
+)}
+
+{/* Empty State */}
+{!loading && !error && courts.length === 0 && (
+  <View style={styles.emptyWrap}>
+    <Text style={[styles.emptyTitle, { color: C.text }]}>
+      No courts yet
+    </Text>
+
+    <Text style={[styles.emptyText, { color: C.textMuted }]}>
+      Add your first court to start scheduling matches
+    </Text>
+
+    <TouchableOpacity
+      style={[styles.emptyAddBtn, { backgroundColor: C.primary }]}
+      onPress={() => setShowCreate(true)}
+    >
+      <Text style={[styles.emptyAddText, { color: C.liveText }]}>
+        Add Court
+      </Text>
+    </TouchableOpacity>
+  </View>
+)}
 
         {/* Court Cards */}
         {!loading &&
@@ -124,4 +154,26 @@ const styles = StyleSheet.create({
   addBtnText: { fontSize: 28, fontWeight: '300', lineHeight: 32, marginTop: -2 },
   errorText: { textAlign: 'center', marginTop: 40, fontSize: 14 },
   emptyText: { textAlign: 'center', marginTop: 40, fontSize: 14 },
+  emptyWrap: {
+  alignItems: 'center',
+  marginTop: 60,
+  gap: 10,
+},
+
+emptyTitle: {
+  fontSize: 18,
+  fontWeight: '600',
+},
+
+emptyAddBtn: {
+  marginTop: 12,
+  paddingHorizontal: 18,
+  paddingVertical: 10,
+  borderRadius: 10,
+},
+
+emptyAddText: {
+  fontSize: 13,
+  fontWeight: '600',
+},
 });

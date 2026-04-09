@@ -1,6 +1,6 @@
 import {
   Controller, Get, Post, Patch, Delete,
-  Param, Body, ParseIntPipe,
+  Param, Body, ParseIntPipe, Query,
 } from '@nestjs/common';
 import { SlotService } from './slot.service.js';
 import { SlotDto } from './dto/slot.dto.js';
@@ -9,10 +9,13 @@ import { SlotDto } from './dto/slot.dto.js';
 export class SlotController {
   constructor(private readonly slotService: SlotService) {}
 
-  // GET /slots/court/:courtId
+  // GET /slots/court/:courtId?date=2025-01-15
   @Get('court/:courtId')
-  getAllSlotsByCourt(@Param('courtId', ParseIntPipe) courtId: number) {
-    return this.slotService.getAllSlotsByCourt(courtId);
+  getAllSlotsByCourt(
+    @Param('courtId', ParseIntPipe) courtId: number,
+    @Query('date') date?: string,
+  ) {
+    return this.slotService.getAllSlotsByCourt(courtId, date);
   }
 
   // GET /slots/:slotId

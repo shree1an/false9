@@ -112,13 +112,16 @@ model Slot {
 model Booking {
   bookingId Int @id @default(autoincrement())
 
-  userId Int
-  user   User @relation(fields: [userId], references: [userId])
+  userId Int?
+  user   User? @relation(fields: [userId], references: [userId])
 
   slotId Int
   slot   Slot @relation(fields: [slotId], references: [slotId])
 
   status BookingStatus @default(PENDING)
+
+  manualName  String?
+  manualPhone String?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

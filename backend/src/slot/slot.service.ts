@@ -5,7 +5,30 @@ import { SlotDto } from './dto/slot.dto.js';
 @Injectable()
 export class SlotService {
 
-  async getAllSlotsByCourt(courtId: number) {
+  async getAllSlotsByCourt(courtId: number, date?: string) {
+    if (date) {
+      // Get all slots and filter by date string comparison
+      const allSlots = await prisma.slot.findMany({
+        where: { courtId },
+        orderBy: { startTime: 'asc' },
+      });
+
+      // Filter by comparing just the date part (YYYY-MM-DD)
+      const filtered = allSlots.filter(slot => {
+        // Extract YYYY-MM-DD from the stored timestamp
+        const slotDateStr = slot.startTime.toISOString().split('T')[0];
+        return slotDateStr === date;
+      });
+
+      console.log('Date filter:', { 
+        requestedDate: date, 
+        totalSlots: allSlots.length, 
+        filteredSlots: filtered.length 
+      });
+
+      return filtered;
+    }
+
     return prisma.slot.findMany({
       where: { courtId },
       orderBy: { startTime: 'asc' },

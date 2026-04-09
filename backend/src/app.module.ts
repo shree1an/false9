@@ -7,6 +7,7 @@ import { ArenaModule } from './arena/arena.module.js';
 import { SlotModule } from './slot/slot.module.js';
 import { UserModule } from './user/user.module.js';
 import { SquadModule } from './squad/squad.module.js';
+import { BookingModule } from './booking/booking.module.js';
 
 @Module({
   imports: [AuthModule,
@@ -15,7 +16,8 @@ import { SquadModule } from './squad/squad.module.js';
             CourtModule,
             SlotModule,
             UserModule,
-            SquadModule
+            SquadModule,
+            BookingModule
   ],
   controllers: [AppController],
   providers: [AppService],

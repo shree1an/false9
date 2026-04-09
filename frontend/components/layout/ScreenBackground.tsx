@@ -12,7 +12,7 @@ export default function ScreenBackground({ children }: { children: React.ReactNo
       style={styles.bg}
     >
       <LinearGradient
-        colors={["rgba(0, 0, 0, 0.7)", "rgba(0,0,0,0.87)"]}
+        colors={["rgba(0, 0, 0, 0.82)", "rgba(0, 0, 0, 0.91)"]}
         style={styles.gradient}
       >
         <SafeAreaView style={styles.safe} edges={["top"]}>
