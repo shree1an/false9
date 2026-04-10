@@ -38,7 +38,7 @@ export default function LobbyList({
   const [search, setSearch] = React.useState("");
 
   return (
-    <View style={[styles.container, { backgroundColor: C.background }]}>
+    <View style={[styles.container]}>
       {/* Header */}
       <View style={styles.header}>
         <Text style={[styles.title, { color: "#D4FF00" }]}>MATCHMAKING</Text>

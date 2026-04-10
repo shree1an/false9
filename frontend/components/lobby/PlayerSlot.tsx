@@ -1,74 +1,83 @@
 import React from "react";
-import { View, Text, TouchableOpacity, StyleSheet, Image } from "react-native";
+import { View, Text, TouchableOpacity, StyleSheet, Image, Dimensions } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useThemeColors } from "@/hooks/use-theme-color";
 import { Fonts } from "@/constants/theme";
-
+ 
+const { width } = Dimensions.get("window");
+ 
 type Player = {
   id: string;
   username: string;
   avatar?: string;
 };
-
+ 
 type Props = {
   player: Player | null;
   onPress: () => void;
 };
-
+ 
 export default function PlayerSlot({ player, onPress }: Props) {
   const C = useThemeColors();
-
+ 
   if (!player) {
-    // Empty slot - show + button
     return (
       <View style={styles.container}>
         <TouchableOpacity
-          style={[styles.emptySlot, { borderColor: "rgba(255,255,255,0.2)" }]}
+          style={[styles.emptySlot, { borderColor: "rgba(255, 255, 255, 0.8)" }]}
           onPress={onPress}
           activeOpacity={0.7}
         >
-          <Ionicons name="add" size={32} color="rgba(255,255,255,0.3)" />
+          <Ionicons name="add" size={18} color="rgb(255, 255, 255)" />
         </TouchableOpacity>
         <Text style={[styles.label, { color: C.textMuted }]}>INVITE</Text>
       </View>
     );
   }
-
-  // Filled slot - show player
-  return (
-    <View style={styles.container}>
+ 
+return (
+  <View style={styles.container}>
+    {/* Outer wrapper: positions badge outside the circle */}
+    <View style={styles.slotWrapper}>
       <TouchableOpacity
-        style={[styles.playerSlot, { borderColor: "#D4FF00" }]}
+        style={[styles.playerSlot, { borderColor: "#d4ff001c" }]}
         onPress={onPress}
         activeOpacity={0.8}
       >
-        {player.avatar ? (
-          <Image source={{ uri: player.avatar }} style={styles.avatar} />
-        ) : (
-          <View style={[styles.avatarPlaceholder, { backgroundColor: "#D4FF00" }]}>
-            <Ionicons name="person" size={32} color="#000" />
-          </View>
-        )}
-        <View style={[styles.removeIcon, { backgroundColor: "#D4FF00" }]}>
-          <Ionicons name="close" size={14} color="#000" />
+        {/* Inner clip: ensures avatar stays inside the circle */}
+        <View style={styles.imageClip}>
+          {player.avatar ? (
+            <Image source={{ uri: player.avatar }} style={styles.avatar} />
+          ) : (
+            <View style={[styles.avatarPlaceholder, { backgroundColor: "#D4FF00" }]}>
+              <Ionicons name="person" size={12} color="#000" />
+            </View>
+          )}
         </View>
       </TouchableOpacity>
-      <Text style={[styles.username, { color: "#D4FF00" }]} numberOfLines={1}>
-        {player.username}
-      </Text>
-    </View>
-  );
-}
 
+      {/* Badge sits outside playerSlot so it isn't clipped */}
+      <View style={[styles.removeIcon, { backgroundColor: "#D4FF00" }]}>
+        <Ionicons name="close" size={9} color="#000" />
+      </View>
+    </View>
+
+    <Text style={[styles.username, { color: "#D4FF00" }]} numberOfLines={1}>
+      {player.username}
+    </Text>
+  </View>
+);
+}
+ 
 const styles = StyleSheet.create({
   container: {
     alignItems: "center",
-    width: 80,
+    width: 40,
   },
   emptySlot: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     borderWidth: 2,
     borderStyle: "dashed",
     alignItems: "center",
@@ -76,11 +85,20 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255,255,255,0.05)",
   },
   playerSlot: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     borderWidth: 3,
+  },
+  imageClip: {
+    width: "100%",
+    height: "100%",
+    borderRadius: 17,
     overflow: "hidden",
+  },
+  slotWrapper: {
+    width: 40,
+    height: 40,
     position: "relative",
   },
   avatar: {
@@ -97,24 +115,24 @@ const styles = StyleSheet.create({
     position: "absolute",
     bottom: -2,
     right: -2,
-    width: 24,
-    height: 24,
-    borderRadius: 12,
+    width: 14,
+    height: 14,
+    borderRadius: 7,
     alignItems: "center",
     justifyContent: "center",
   },
   label: {
-    fontSize: 10,
+    fontSize: 9,
     fontWeight: "700",
     letterSpacing: 1,
-    marginTop: 8,
+    marginTop: 6,
     fontFamily: Fonts.bold,
   },
   username: {
-    fontSize: 11,
+    fontSize: 9,
     fontWeight: "800",
     letterSpacing: 0.5,
-    marginTop: 8,
+    marginTop: 6,
     fontFamily: Fonts.bold,
   },
 });
