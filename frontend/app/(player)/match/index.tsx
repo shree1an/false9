@@ -1,4 +1,5 @@
 import { View, Text, TouchableOpacity, StyleSheet, ScrollView } from "react-native";
+import { useState } from "react";
 import { router } from "expo-router";
 import { useThemeColors } from "@/hooks/use-theme-color";
 import { Fonts } from "@/constants/theme";
@@ -7,6 +8,7 @@ import MatchMenuSection from "@/components/match/MatchMenuSection";
 import SquadMatchmakingSection from "@/components/match/SquadMatchmaking";
 import SquadCard, { Squad } from "@/components/match/SquadCard";
 import FindSquadButton from "@/components/match/FindSquadButton";
+import CourtSelectModal from "./CourtSelectModal";
 
 const SQUADS: Squad[] = [
   {
@@ -44,10 +46,6 @@ const SQUADS: Squad[] = [
 export default function MatchScreen() {
   const colors = useThemeColors();
 
-  const handleCreateGame = () => {
-    console.log("Create game pressed");
-  };
-
   const handleEnterCode = (code: string) => {
     console.log("Code entered:", code);
   };
@@ -63,6 +61,10 @@ export default function MatchScreen() {
   const handleSquadAction = (squad: Squad) => {
     console.log(`${squad.action} pressed for`, squad.name);
   };
+
+  const [courtModalVisible, setCourtModalVisible] = useState(false);
+
+  const handleCreateGame = () => setCourtModalVisible(true);
 
   return (
     <View style={styles.container}>
@@ -96,6 +98,11 @@ export default function MatchScreen() {
           <SquadCard key={squad.id} squad={squad} onAction={handleSquadAction} />
         ))}
       </ScrollView>
+
+      <CourtSelectModal
+        visible={courtModalVisible}
+        onClose={() => setCourtModalVisible(false)}
+      />
     </View>
   );
 }

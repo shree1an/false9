@@ -2,7 +2,8 @@ import React, { useEffect, useState } from "react";
 import { View, ScrollView, ActivityIndicator, Text, Alert } from "react-native";
 import { useThemeColors } from "@/hooks/use-theme-color";
 import { useLocalSearchParams, router } from "expo-router";
-import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useContext } from "react";
+import { AuthContext } from "@/context/AuthContext";
 
 import { getCourtById } from "@/api/court.api";
 import { getAllSlotsByCourt } from "@/api/slot.api";
@@ -15,14 +16,18 @@ import BookingSlotPicker   from "@/components/booking/BookingSlotPicker";
 import BookingSurfaceType  from "@/components/booking/BookingSurfaceType";
 import BookingPriceSummary from "@/components/booking/BookingPriceSummary";
 import BookingReviews      from "@/components/booking/BookingReviews";
+import { matchAPI } from "@/api/match.api";
 
-export default function BookingScreen() {
-  console.log("ALL PARAMS:", useLocalSearchParams());
+type Props = {
+  courtId?: string;
+  onSuccess?: () => void;
+};
 
+export default function BookingScreen({ courtId: courtIdProp, onSuccess }: Props) {
   const C = useThemeColors();
-  const { courtId } = useLocalSearchParams<{ courtId: string }>();
-
-  console.log("Params:", courtId);
+  const { courtId: courtIdParam } = useLocalSearchParams<{ courtId: string }>();
+  const courtId = courtIdProp ?? courtIdParam;
+  const { user } = useContext(AuthContext);
 
   const [court, setCourt]                   = useState<any>(null);
   const [slots, setSlots]                   = useState<any[]>([]);
@@ -31,22 +36,16 @@ export default function BookingScreen() {
   const [selectedSlotId, setSelectedSlotId] = useState<number | null>(null);
   const [selectedPrice, setSelectedPrice]   = useState<number>(0);
   const [selectedDate, setSelectedDate]     = useState<Date>(new Date());
-  const [booking, setBooking]               = useState(false); 
+  const [booking, setBooking]               = useState(false);
 
   // Load court data once
   useEffect(() => {
     if (!courtId) return;
-    console.log("Court ID:", courtId);
 
     const load = async () => {
       try {
-        const token = await AsyncStorage.getItem("token");
-        console.log("Token:", token);
-
         const courtRes = await getCourtById(Number(courtId));
-        console.log("Court:", courtRes.data);
         setCourt(courtRes.data);
-
       } catch (e: any) {
         console.log("Load error:", e.response?.data ?? e.message);
       } finally {
@@ -64,15 +63,10 @@ export default function BookingScreen() {
     const loadSlots = async () => {
       try {
         setSlotsLoading(true);
-        const dateString = selectedDate.toISOString().split('T')[0]; // YYYY-MM-DD
-        console.log("Fetching slots for date:", dateString);
-        
+        const dateString = selectedDate.toISOString().split("T")[0];
         const slotsRes = await getAllSlotsByCourt(Number(courtId), dateString);
-        console.log("Slots for selected date:", slotsRes.data);
-        
         setSlots(slotsRes.data);
 
-        // Auto-select first slot
         if (slotsRes.data?.length > 0) {
           setSelectedSlotId(slotsRes.data[0].slotId);
           setSelectedPrice(slotsRes.data[0].price ?? 0);
@@ -97,20 +91,39 @@ export default function BookingScreen() {
   };
 
   const handleConfirm = async () => {
-    const token = await AsyncStorage.getItem("token"); 
-    console.log("Token:", token);
-    
     if (!selectedSlotId) {
       Alert.alert("Error", "Please select a slot first");
       return;
     }
-    
+
     try {
       setBooking(true);
+
+      // 1. Book the slot
       const res = await bookSlot(selectedSlotId);
       console.log("Booking response:", res.data);
-      Alert.alert("Success", "Slot booked successfully!", [
-        { text: "OK", onPress: () => router.push("/(player)/courts") }
+
+      // 2. Create a match linked to that slot
+      const match = await matchAPI.createMatch({
+        maxPlayers: 10,
+        slotId: selectedSlotId,
+        isPrivate: false,
+        isSquadMatch: false,
+        userId: user?.id, 
+      });
+      console.log("Match created:", match);
+
+      Alert.alert("Success", "Slot booked and match created!", [
+        {
+          text: "OK",
+          onPress: () => {
+            if (onSuccess) {
+              onSuccess();
+            } else {
+              router.push("/(player)/courts");
+            }
+          },
+        },
       ]);
     } catch (e: any) {
       console.log("Booking error:", e.response?.data);
@@ -126,7 +139,6 @@ export default function BookingScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: "transparent" }}>
       <ScrollView showsVerticalScrollIndicator={false}>
-
         <BookingImageSlider
           images={court.images?.length > 0
             ? court.images
@@ -162,7 +174,6 @@ export default function BookingScreen() {
         />
 
         <BookingReviews total={court.reviewsCount ?? 0} />
-
       </ScrollView>
     </View>
   );

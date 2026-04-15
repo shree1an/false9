@@ -35,8 +35,11 @@ model User {
   arenaId Int?
 
   bookings     Booking[]
+  matchPlayers MatchPlayer[]
 
-    // Squad info
+  hostedMatches Match[]
+
+  // Squad info
   squadId   Int?
   squadRole    SquadRole?
   squad     Squad?     @relation(fields: [squadId], references: [squadId])
@@ -104,6 +107,7 @@ model Slot {
   price      Float?
 
   bookings   Booking[]
+  matches    Match[]
 
   createdAt  DateTime @default(now())   
   updatedAt  DateTime @updatedAt
@@ -149,10 +153,90 @@ model Squad {
   updatedAt DateTime @updatedAt
 
   users     User[]
+  
+  matchesAsA       Match[]  @relation("SquadA")
+  matchesAsB       Match[]  @relation("SquadB")
 }
 
 enum SquadRole {
   CAPTAIN
   VICE_CAPTAIN
   PLAYER
+}
+
+
+enum MatchStatus {
+  WAITING
+  FULL
+  CONFIRMED
+  CANCELLED
+}
+
+model MatchPlayer {
+  id        Int   @id @default(autoincrement())
+
+  matchId   Int
+  match     Match @relation(fields: [matchId], references: [matchId])
+
+  userId    Int
+  user      User  @relation(fields: [userId], references: [userId])
+
+  team      Team
+  position  Int  
+
+  status    MatchPlayerStatus @default(JOINED)
+
+  createdAt DateTime @default(now())
+
+  @@unique([matchId, position])
+}
+
+enum Team {
+  ALPHA
+  BRAVO
+}
+
+enum MatchPlayerStatus {
+  JOINED
+  LEFT
+  CONFIRMED
+}
+
+model Match {
+  matchId        Int      @id @default(autoincrement())
+
+  hostId         Int
+  host           User     @relation(fields: [hostId], references: [userId])
+
+  status         MatchStatus @default(WAITING)
+
+  maxPlayers     Int
+  currentPlayers Int @default(1)
+
+  slotId         Int?
+  slot           Slot?   @relation(fields: [slotId], references: [slotId])
+
+  joinCode       String? @unique
+  isPrivate      Boolean @default(false)
+
+  isSquadMatch   Boolean @default(false)
+
+  squadAId       Int?
+  squadA         Squad?  @relation("SquadA", fields: [squadAId], references: [squadId])
+
+  squadBId       Int?
+  squadB         Squad?  @relation("SquadB", fields: [squadBId], references: [squadId])
+
+  winnerTeam     Team?
+  winnerSquadId  Int?
+
+  scoreAlpha     Int?
+  scoreBravo     Int?
+
+  isResultUpdated Boolean @default(false)
+
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  players        MatchPlayer[]
 }

@@ -18,9 +18,10 @@ type Lobby = {
 type Props = {
   lobby: Lobby;
   onJoin: () => void;
+  isJoined?: boolean;
 };
 
-export default function LobbyRoomCard({ lobby, onJoin }: Props) {
+export default function LobbyRoomCard({ lobby, onJoin, isJoined = false }: Props) {
   const C = useThemeColors();
   const isLocked = lobby.status === "locked";
 
@@ -67,7 +68,9 @@ export default function LobbyRoomCard({ lobby, onJoin }: Props) {
             onPress={onJoin}
             activeOpacity={0.8}
           >
-            <Text style={[styles.joinText, { color: "#000" }]}>JOIN</Text>
+            <Text style={[styles.joinText, { color: "#000" }]}>
+              {isJoined ? "VIEW" : "JOIN"}
+            </Text>
           </TouchableOpacity>
         )}
       </View>

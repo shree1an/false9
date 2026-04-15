@@ -1,8 +1,9 @@
 import React from 'react';
-import { View, Text, StyleSheet, Dimensions, TouchableOpacity, ViewStyle } from 'react-native';
+import { View, Text, StyleSheet, Dimensions, TouchableOpacity, ViewStyle, ScrollView, Alert } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Fonts } from '@/constants/theme';
 import { useThemeColors } from '@/hooks/use-theme-color';
+import { matchWebSocketService } from '@/services/websocket';
 
 const { width } = Dimensions.get('window');
 
@@ -22,6 +23,12 @@ type Props = {
   onStartMatchmaking: () => void;
   onLeaveLobby: () => void;
   isSearching: boolean;
+  onSwapPosition?: (fromTeam: number, fromPosition: number, toTeam: number, toPosition: number) => void;
+  matchId?: number;
+  playerToken?: string;
+  onPositionSwapReceived?: (data: any) => void;
+  onPlayerJoined?: (data: any) => void;
+  onPlayerLeft?: (data: any) => void;
 };
 
 export default function FutsalField({
@@ -34,13 +41,108 @@ export default function FutsalField({
   onStartMatchmaking,
   onLeaveLobby,
   isSearching,
+  onSwapPosition,
+  matchId,
+  playerToken,
+  onPositionSwapReceived,
+  onPlayerJoined,
+  onPlayerLeft,
 }: Props) {
   const C = useThemeColors();
+  const [isReady, setIsReady] = React.useState(false);
+
+  // WebSocket connection on mount
+  React.useEffect(() => {
+    if (!matchId || !playerToken) return;
+
+    const connectWebSocket = async () => {
+      try {
+        await matchWebSocketService.connect(matchId, playerToken);
+        console.log('WebSocket connected for match:', matchId);
+
+        // Listen for position swap messages
+        matchWebSocketService.on('POSITION_SWAP', (data) => {
+          console.log('Position swap received:', data);
+          onPositionSwapReceived?.(data);
+        });
+
+        // Listen for ready status changes
+        matchWebSocketService.on('READY_STATUS', (data) => {
+          console.log('Ready status changed:', data);
+        });
+
+        // Listen for player joined events
+        matchWebSocketService.on('PLAYER_JOINED', (data) => {
+          console.log('Player joined via WebSocket:', data);
+          onPlayerJoined?.(data);
+        });
+
+        // Listen for player left events
+        matchWebSocketService.on('PLAYER_LEFT', (data) => {
+          console.log('Player left via WebSocket:', data);
+          onPlayerLeft?.(data);
+        });
+      } catch (error) {
+        console.error('Failed to connect WebSocket:', error);
+      }
+    };
+
+    connectWebSocket();
+
+    return () => {
+      matchWebSocketService.disconnect();
+    };
+  }, [matchId, playerToken, onPositionSwapReceived, onPlayerJoined, onPlayerLeft]);
+
   const teamACount = teamAlphaPlayers.filter(Boolean).length;
   const teamBCount = teamBravoPlayers.filter(Boolean).length;
   const totalPlayers = teamACount + teamBCount;
   const totalSlots = teamAlphaPlayers.length + teamBravoPlayers.length;
   const matchReady = totalPlayers === totalSlots;
+
+  // Find current user's position
+  const findCurrentUserPosition = () => {
+    for (let i = 0; i < teamAlphaPlayers.length; i++) {
+      if (teamAlphaPlayers[i]?.id === currentUser.id) return { team: 0, position: i };
+    }
+    for (let i = 0; i < teamBravoPlayers.length; i++) {
+      if (teamBravoPlayers[i]?.id === currentUser.id) return { team: 1, position: i };
+    }
+    return null;
+  };
+
+  const currentPosition = findCurrentUserPosition();
+
+  const handleSwapWithPlayer = (targetTeam: number, targetPosition: number) => {
+    if (!currentPosition) {
+      Alert.alert('Error', 'Your position not found');
+      return;
+    }
+
+    // Send WebSocket message
+    if (matchId) {
+      matchWebSocketService.sendPositionSwap(
+        matchId,
+        parseInt(currentUser.id),
+        currentPosition.team,
+        currentPosition.position,
+        targetTeam,
+        targetPosition
+      );
+    }
+
+    onSwapPosition?.(currentPosition.team, currentPosition.position, targetTeam, targetPosition);
+  };
+
+  const handleReadyToggle = () => {
+    const newReadyState = !isReady;
+    setIsReady(newReadyState);
+
+    // Send WebSocket message
+    if (matchId) {
+      matchWebSocketService.sendReadyStatus(matchId, parseInt(currentUser.id), newReadyState);
+    }
+  };
 
   const centerX = width * 0.5 - 17;
   const sideX = 40;
@@ -78,43 +180,62 @@ export default function FutsalField({
     const isCurrent = player?.id === currentUser.id;
 
     if (!player) {
+      // Empty slot - allow current user to swap position here
+      const canSwapToEmpty = currentPosition !== null;
       return (
         <TouchableOpacity
           key={`${teamIndex}-${slotIndex}`}
           style={[styles.playerSlot, styles.emptySlot, position]}
-          onPress={() => onInvitePlayer(teamIndex, slotIndex)}
+          onPress={() => {
+            if (canSwapToEmpty) {
+              handleSwapWithPlayer(teamIndex, slotIndex);
+            }
+          }}
           activeOpacity={0.8}
+          disabled={!canSwapToEmpty}
         >
-          <Ionicons name="add-circle-outline" size={22} color="#D4FF00" />
-          <Text style={styles.inviteText}>INVITE</Text>
+          <Ionicons 
+            name="swap-horizontal-outline" 
+            size={22} 
+            color={canSwapToEmpty ? "#D4FF00" : "#6A6A6A"} 
+          />
         </TouchableOpacity>
       );
     }
 
     return (
-      <TouchableOpacity
-        key={`${teamIndex}-${slotIndex}`}
-        style={[
-          styles.playerSlot,
-          styles.filledSlot,
-          isCurrent && styles.currentPlayer,
-          position,
-        ]}
-        onPress={() => onRemovePlayer(player.id)}
-        activeOpacity={0.85}
-      >
-        <View style={styles.avatar}>
-          <Ionicons name="person-circle" size={24} color="#061011" />
-        </View>
-        <Text numberOfLines={1} style={styles.username}>
-          {player.username}
-        </Text>
-        {isCurrent && (
-          <View style={styles.badge}>
-            <Text style={styles.badgeText}>ME</Text>
+      <View key={`${teamIndex}-${slotIndex}`} style={[styles.playerSlot, position]}>
+        <TouchableOpacity
+          style={[
+            styles.filledSlot,
+            isCurrent && styles.currentPlayer,
+          ]}
+          activeOpacity={0.85}
+        >
+          <View style={styles.avatar}>
+            <Ionicons name="person-circle" size={24} color="#061011" />
           </View>
+          <Text numberOfLines={2} style={styles.username}>
+            {player.username}
+          </Text>
+          {isCurrent && (
+            <View style={styles.badge}>
+              <Text style={styles.badgeText}>ME</Text>
+            </View>
+          )}
+        </TouchableOpacity>
+
+        {/* Swap Icon - Only show if not current user */}
+        {!isCurrent && (
+          <TouchableOpacity
+            style={styles.swapIcon}
+            onPress={() => handleSwapWithPlayer(teamIndex, slotIndex)}
+            activeOpacity={0.7}
+          >
+            <Ionicons name="swap-horizontal-outline" size={16} color="#D4FF00" />
+          </TouchableOpacity>
         )}
-      </TouchableOpacity>
+      </View>
     );
   };
 
@@ -139,7 +260,15 @@ export default function FutsalField({
           </View>
         </View>
 
-
+        {/* Invite Button - Top Right */}
+        <TouchableOpacity 
+          style={styles.inviteTopBtn}
+          onPress={() => onInvitePlayer(-1, -1)}
+          activeOpacity={0.7}
+        >
+          <Ionicons name="person-add-outline" size={20} color="#D4FF00" />
+          <Text style={styles.inviteTopBtnText}>INVITE</Text>
+        </TouchableOpacity>
       </View>
         <View style={styles.scoreBoard}>
           <View style={styles.teamBadgeAlpha}>
@@ -221,6 +350,23 @@ const styles = StyleSheet.create({
   labelGroup: {
     flex: 1,
     gap: 8,
+  },
+  inviteTopBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    backgroundColor: 'rgba(255,255,255,0.08)',
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: 'rgba(212,255,0,0.3)',
+  },
+  inviteTopBtnText: {
+    color: '#D4FF00',
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 0.5,
   },
   lobbyName: {
     color: '#E9FFF5',
@@ -419,6 +565,64 @@ const styles = StyleSheet.create({
     fontSize: 22,
     fontWeight: '900',
   },
+  profileSection: {
+    paddingVertical: 12,
+    paddingHorizontal: 8,
+  },
+  profileCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: 'rgba(4, 12, 12, 0.8)',
+    borderRadius: 16,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderWidth: 1,
+    borderColor: 'rgba(220,255,0,0.18)',
+  },
+  profileAvatar: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: 'rgba(212,255,0,0.1)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  profileInfo: {
+    flex: 1,
+  },
+  profileName: {
+    color: '#E9FFF5',
+    fontSize: 13,
+    fontWeight: '800',
+    letterSpacing: 0.5,
+  },
+  profilePosition: {
+    color: '#8BF3A5',
+    fontSize: 11,
+    fontWeight: '600',
+    marginTop: 2,
+  },
+  readyBtn: {
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    backgroundColor: 'rgba(212,255,0,0.15)',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#D4FF00',
+  },
+  readyBtnActive: {
+    backgroundColor: '#D4FF00',
+  },
+  readyBtnText: {
+    color: '#D4FF00',
+    fontSize: 12,
+    fontWeight: '800',
+    letterSpacing: 0.8,
+  },
+  readyBtnTextActive: {
+    color: '#061011',
+  },
   playerSlot: {
     position: 'absolute',
     width: width * 0.145,
@@ -436,15 +640,29 @@ const styles = StyleSheet.create({
     borderStyle: 'dashed',
   },
   filledSlot: {
-    backgroundColor: '#E9FFE6',
     borderWidth: 1.5,
-    borderColor: '#A9A34A',
+    height: '90%',
+    borderRadius: 100,
+    borderColor: '#a9a34a77',
   },
   currentPlayer: {
     shadowColor: '#D4FF00',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.35,
     shadowRadius: 10,
+  },
+  swapIcon: {
+    position: 'absolute',
+    bottom: -8,
+    right: -8,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: '#051014',
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 2,
+    borderColor: '#D4FF00',
   },
   avatar: {
     width: width * 0.10,
@@ -455,10 +673,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   username: {
-    marginTop: 6,
-    fontSize: 11,
+    marginTop: 8,
+    fontSize: 8,
     fontWeight: '800',
-    color: '#061011',
+    color: '#e6e6e6',
     textAlign: 'center',
   },
   badge: {

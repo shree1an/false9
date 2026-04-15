@@ -8,16 +8,18 @@ import { SlotModule } from './slot/slot.module.js';
 import { UserModule } from './user/user.module.js';
 import { SquadModule } from './squad/squad.module.js';
 import { BookingModule } from './booking/booking.module.js';
+import { MatchModule } from './match/match.module.js';
 
 @Module({
-  imports: [AuthModule,
-            AuthModule,
-            ArenaModule,
-            CourtModule,
-            SlotModule,
-            UserModule,
-            SquadModule,
-            BookingModule
+  imports: [
+    AuthModule,
+    ArenaModule,
+    CourtModule,
+    SlotModule,
+    UserModule,
+    SquadModule,
+    BookingModule,
+    MatchModule
   ],
   controllers: [AppController],
   providers: [AppService],

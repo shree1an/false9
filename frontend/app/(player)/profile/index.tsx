@@ -9,6 +9,8 @@ import { useThemeColors } from "@/hooks/use-theme-color";
 import { getMe } from "@/api/user.api";
 import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
+import { useFocusEffect } from "expo-router";
+
 
 import ProfileHeader     from "@/components/profile/ProfileHeader";
 import SkillRating       from "@/components/profile/SkillRating";
@@ -62,7 +64,11 @@ export default function ProfileScreen() {
         }
     };
 
-  useEffect(() => { fetchProfile(); }, []);
+  useFocusEffect(
+    useCallback(() => {
+      fetchProfile();
+    }, [])
+  );
 
   const onRefresh = useCallback(() => {
     setRefreshing(true);

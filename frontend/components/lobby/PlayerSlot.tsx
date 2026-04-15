@@ -15,25 +15,26 @@ type Player = {
 type Props = {
   player: Player | null;
   onPress: () => void;
+  onSwap?: () => void;
+  isCurrentUser?: boolean;
 };
  
-export default function PlayerSlot({ player, onPress }: Props) {
+export default function PlayerSlot({ player, onPress, onSwap, isCurrentUser = false }: Props) {
   const C = useThemeColors();
  
   if (!player) {
-    return (
-      <View style={styles.container}>
-        <TouchableOpacity
-          style={[styles.emptySlot, { borderColor: "rgba(255, 255, 255, 0.8)" }]}
-          onPress={onPress}
-          activeOpacity={0.7}
-        >
-          <Ionicons name="add" size={18} color="rgb(255, 255, 255)" />
-        </TouchableOpacity>
-        <Text style={[styles.label, { color: C.textMuted }]}>INVITE</Text>
-      </View>
-    );
-  }
+  return (
+    <View style={styles.container}>
+      <TouchableOpacity
+        style={[styles.emptySlot, { borderColor: "rgba(255, 255, 255, 0.8)" }]}
+        onPress={onPress}
+        activeOpacity={0.7}
+      >
+        <Ionicons name="swap-horizontal-outline" size={18} color="rgb(255, 255, 255)" />
+      </TouchableOpacity>
+    </View>
+  );
+}
  
 return (
   <View style={styles.container}>
@@ -56,10 +57,16 @@ return (
         </View>
       </TouchableOpacity>
 
-      {/* Badge sits outside playerSlot so it isn't clipped */}
-      <View style={[styles.removeIcon, { backgroundColor: "#D4FF00" }]}>
-        <Ionicons name="close" size={9} color="#000" />
-      </View>
+      {/* Swap Icon - Only show if not current user */}
+      {!isCurrentUser && (
+        <TouchableOpacity 
+          style={[styles.swapIcon, { backgroundColor: "#D4FF00" }]}
+          onPress={onSwap}
+          activeOpacity={0.7}
+        >
+          <Ionicons name="swap-horizontal-outline" size={10} color="#000" />
+        </TouchableOpacity>
+      )}
     </View>
 
     <Text style={[styles.username, { color: "#D4FF00" }]} numberOfLines={1}>
@@ -120,6 +127,18 @@ const styles = StyleSheet.create({
     borderRadius: 7,
     alignItems: "center",
     justifyContent: "center",
+  },
+  swapIcon: {
+    position: "absolute",
+    bottom: -4,
+    right: -4,
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 2,
+    borderColor: "#051014",
   },
   label: {
     fontSize: 9,
