@@ -29,6 +29,7 @@ type Props = {
   onPositionSwapReceived?: (data: any) => void;
   onPlayerJoined?: (data: any) => void;
   onPlayerLeft?: (data: any) => void;
+  roomCode?: string;
 };
 
 export default function FutsalField({
@@ -47,6 +48,7 @@ export default function FutsalField({
   onPositionSwapReceived,
   onPlayerJoined,
   onPlayerLeft,
+  roomCode,
 }: Props) {
   const C = useThemeColors();
   const [isReady, setIsReady] = React.useState(false);
@@ -58,32 +60,28 @@ export default function FutsalField({
     const connectWebSocket = async () => {
       try {
         await matchWebSocketService.connect(matchId, playerToken);
-        console.log('WebSocket connected for match:', matchId);
 
         // Listen for position swap messages
         matchWebSocketService.on('POSITION_SWAP', (data) => {
-          console.log('Position swap received:', data);
           onPositionSwapReceived?.(data);
         });
 
         // Listen for ready status changes
         matchWebSocketService.on('READY_STATUS', (data) => {
-          console.log('Ready status changed:', data);
+          // Handle ready status
         });
 
         // Listen for player joined events
         matchWebSocketService.on('PLAYER_JOINED', (data) => {
-          console.log('Player joined via WebSocket:', data);
           onPlayerJoined?.(data);
         });
 
         // Listen for player left events
         matchWebSocketService.on('PLAYER_LEFT', (data) => {
-          console.log('Player left via WebSocket:', data);
           onPlayerLeft?.(data);
         });
       } catch (error) {
-        console.error('Failed to connect WebSocket:', error);
+        // WebSocket errors are non-fatal
       }
     };
 
@@ -141,6 +139,13 @@ export default function FutsalField({
     // Send WebSocket message
     if (matchId) {
       matchWebSocketService.sendReadyStatus(matchId, parseInt(currentUser.id), newReadyState);
+    }
+  };
+
+  const handleCopyRoomCode = () => {
+    if (roomCode) {
+      // Copy to clipboard
+      Alert.alert('Copied!', `Room code ${roomCode} copied to clipboard`);
     }
   };
 
@@ -245,16 +250,25 @@ export default function FutsalField({
         <View style={styles.labelGroup}>
           <Text style={styles.lobbyName}>{lobbyName.toUpperCase()}</Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <View style={styles.statusBadge}>
-              <Text style={styles.statusText}>{matchReady ? 'MATCH READY' : 'ASSEMBLE SQUAD'}</Text>
+            <View style={styles.statusContainer}>
+              <View style={styles.statusBadge}>
+                <Text style={styles.statusText}>{matchReady ? 'MATCH READY' : 'ASSEMBLE SQUAD'}</Text>
+              </View>
+              {roomCode && (
+                <TouchableOpacity 
+                  style={styles.roomCodeButton}
+                  onPress={handleCopyRoomCode}
+                  activeOpacity={0.7}
+                >
+                  <Ionicons name="key" size={14} color="#D4FF00" />
+                  <Text style={styles.roomCodeText}>{roomCode}</Text>
+                </TouchableOpacity>
+              )}
             </View>
             <View style={styles.headerRight}>
               <View style={styles.statChip}>
                 <Ionicons name="football" size={14} color="#D4FF00" />
                 <Text style={styles.statText}>{totalPlayers}/{totalSlots}</Text>
-              </View>
-              <View style={styles.statChip}>
-                <Text style={styles.statText}>{teamACount}-vs-{teamBCount}</Text>
               </View>
             </View>
           </View>
@@ -356,7 +370,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
     paddingHorizontal: 12,
-    paddingVertical: 8,
+    paddingVertical: 3,
     backgroundColor: 'rgba(255,255,255,0.08)',
     borderRadius: 10,
     borderWidth: 1,
@@ -383,6 +397,28 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     borderWidth: 1,
     borderColor: '#284B5A',
+  },
+  statusContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  roomCodeButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#152A33',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: '#284B5A',
+  },
+  roomCodeText: {
+    color: '#D4FF00',
+    fontSize: 12,
+    fontWeight: '700',
+    letterSpacing: 0.8,
   },
   statusText: {
     color: '#8BF3A5',

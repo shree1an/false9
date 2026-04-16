@@ -22,6 +22,7 @@ type Lobby = {
 
 type Props = {
   hostedLobbies: Lobby[];
+  joinedLobbies?: Lobby[];
   publicLobbies: Lobby[];
   onJoinLobby: (lobbyId: string) => void;
   onJoinByCode: (code: string) => void;
@@ -34,6 +35,7 @@ type Props = {
 
 export default function LobbyList({
   hostedLobbies,
+  joinedLobbies = [],
   publicLobbies,
   onJoinLobby,
   onJoinByCode,
@@ -48,6 +50,10 @@ export default function LobbyList({
   const [joinCode, setJoinCode] = React.useState("");
 
   const filteredHosted = hostedLobbies.filter((l) =>
+    l.name.toLowerCase().includes(search.toLowerCase())
+  );
+
+  const filteredJoined = joinedLobbies.filter((l) =>
     l.name.toLowerCase().includes(search.toLowerCase())
   );
 
@@ -115,7 +121,22 @@ export default function LobbyList({
                 key={lobby.id}
                 lobby={lobby}
                 onJoin={() => onJoinLobby(lobby.id)}
-                isJoined={userId ? (lobby.currentPlayerIds?.includes(userId) ?? false) : false}
+                isJoined={false}
+              />
+            ))}
+          </>
+        )}
+
+        {/* Joined Matches */}
+        {filteredJoined.length > 0 && (
+          <>
+            <Text style={[styles.sectionTitle, { color: C.textMuted }]}>JOINED MATCHES</Text>
+            {filteredJoined.map((lobby) => (
+              <LobbyRoomCard
+                key={lobby.id}
+                lobby={lobby}
+                onJoin={() => onJoinLobby(lobby.id)}
+                isJoined={true}
               />
             ))}
           </>
@@ -136,7 +157,7 @@ export default function LobbyList({
               key={lobby.id}
               lobby={lobby}
               onJoin={() => onJoinLobby(lobby.id)}
-              isJoined={userId ? (lobby.currentPlayerIds?.includes(userId) ?? false) : false}
+              isJoined={false}
             />
           ))
         )}

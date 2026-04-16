@@ -1,9 +1,10 @@
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView } from "react-native";
+import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Alert } from "react-native";
 import { useState } from "react";
 import { router } from "expo-router";
 import { useThemeColors } from "@/hooks/use-theme-color";
 import { Fonts } from "@/constants/theme";
 import { Ionicons } from "@expo/vector-icons";
+import { matchAPI } from "@/api/match.api";
 import MatchMenuSection from "@/components/match/MatchMenuSection";
 import SquadMatchmakingSection from "@/components/match/SquadMatchmaking";
 import SquadCard, { Squad } from "@/components/match/SquadCard";
@@ -46,8 +47,21 @@ const SQUADS: Squad[] = [
 export default function MatchScreen() {
   const colors = useThemeColors();
 
-  const handleEnterCode = (code: string) => {
-    console.log("Code entered:", code);
+  const handleEnterCode = async (code: string) => {
+    if (!code.trim()) {
+      Alert.alert("Error", "Please enter a valid access code");
+      return;
+    }
+
+    try {
+      // Call API to join match by code
+      await matchAPI.joinMatchByCode(code.toUpperCase(), { team: "ALPHA", position: 0 });
+      // Navigate to LobbyScreen
+      router.push("/match/LobbyScreen");
+    } catch (e: any) {
+      Alert.alert("Error", e.response?.data?.message ?? "Failed to join lobby with this code");
+      console.error("Join by code error:", e);
+    }
   };
 
   const handleFindGame = () => {

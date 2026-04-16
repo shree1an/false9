@@ -26,9 +26,7 @@ class MatchWebSocketService {
     return new Promise((resolve, reject) => {
       try {
         // Use the same IP and port as the API backend
-        const baseUrl = 'http://192.168.1.138:3000';
-        
-        console.log(`Connecting to WebSocket at ${baseUrl} for match ${matchId}...`);
+        const baseUrl = 'http://192.168.0.152:3000';
         
         this.socket = io(baseUrl, {
           query: {
@@ -46,54 +44,46 @@ class MatchWebSocketService {
 
         // Set a timeout for initial connection
         const connectionTimeout = setTimeout(() => {
-          console.warn('WebSocket connection timeout after 10s');
           if (!this.socket?.connected) {
-            reject(new Error('WebSocket connection timeout'));
+            // Log warning but don't reject - WebSocket is optional
+            console.warn('⚠️ WebSocket connection timeout');
+            resolve();
           }
         }, 10000);
 
         this.socket.on('connect', () => {
           clearTimeout(connectionTimeout);
-          console.log('✓ WebSocket connected to match:', matchId);
           this.reconnectAttempts = 0;
-          resolve();
         });
 
         this.socket.on('POSITION_SWAP', (data: any) => {
-          console.log('Position swap received:', data);
           this.handleMessage('POSITION_SWAP', data);
         });
 
         this.socket.on('READY_STATUS', (data: any) => {
-          console.log('Ready status received:', data);
           this.handleMessage('READY_STATUS', data);
         });
 
         this.socket.on('PLAYER_JOINED', (data: any) => {
-          console.log('Player joined:', data);
           this.handleMessage('PLAYER_JOINED', data);
         });
 
         this.socket.on('PLAYER_LEFT', (data: any) => {
-          console.log('Player left:', data);
           this.handleMessage('PLAYER_LEFT', data);
         });
 
-        this.socket.on('PONG', (data: any) => {
-          console.log('Pong received');
-        });
-
         this.socket.on('connect_error', (error: any) => {
-          console.error('WebSocket connection error:', error?.message || error);
-          // Don't reject here - let socket.io handle reconnection
+          console.error('❌ WebSocket error:', error?.message || error);
         });
 
         this.socket.on('disconnect', (reason: string) => {
-          console.log('WebSocket disconnected:', reason);
+          if (reason !== 'io client namespace disconnect') {
+            console.warn('⚠️ WebSocket disconnected:', reason);
+          }
         });
 
         this.socket.on('error', (error: any) => {
-          console.error('WebSocket error event:', error?.message || error);
+          console.error('❌ WebSocket error event:', error?.message || error);
         });
       } catch (error) {
         const errorMsg = error instanceof Error ? error.message : String(error);

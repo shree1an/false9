@@ -56,14 +56,14 @@ export class MatchGateway implements OnGatewayConnection, OnGatewayDisconnect {
       const matchIdQuery = client.handshake.query.matchId as string | undefined;
       
       if (!matchIdQuery) {
-        this.logger.warn(`Could not determine matchId from request. Query: ${JSON.stringify(client.handshake.query)}`);
+        this.logger.warn(`Invalid matchId from query`);
         client.disconnect();
         return;
       }
 
       const matchId = parseInt(matchIdQuery, 10);
       if (!userId || isNaN(matchId)) {
-        this.logger.warn(`Invalid userId ${userId} or matchId ${matchId}`);
+        this.logger.warn(`Invalid userId or matchId`);
         client.disconnect();
         return;
       }
@@ -84,11 +84,7 @@ export class MatchGateway implements OnGatewayConnection, OnGatewayDisconnect {
         sockets.add(client.id);
       }
 
-      this.logger.log(
-        `User ${userId} connected to match ${matchId} (socket: ${client.id})`
-      );
-
-      // Notify others that player joined
+      // Notify others that player joined (don't log this for every connection)
       this.server.to(`match:${matchId}`).emit('PLAYER_JOINED', {
         userId,
         timestamp: Date.now(),
@@ -102,10 +98,6 @@ export class MatchGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
   handleDisconnect(@ConnectedSocket() client: AuthenticatedSocket) {
     if (client.userId && client.matchId) {
-      this.logger.log(
-        `User ${client.userId} disconnected from match ${client.matchId}`
-      );
-
       // Remove from connections tracker
       const matchSockets = this.matchConnections.get(client.matchId);
       if (matchSockets) {
@@ -140,10 +132,6 @@ export class MatchGateway implements OnGatewayConnection, OnGatewayDisconnect {
       return;
     }
 
-    this.logger.log(
-      `Position swap in match ${client.matchId}: User ${data.userId} from team ${data.fromTeam}:${data.fromPosition} to team ${data.toTeam}:${data.toPosition}`
-    );
-
     // Broadcast to all clients in this match (including sender)
     this.server.to(`match:${client.matchId}`).emit('POSITION_SWAP', {
       userId: data.userId,
@@ -168,10 +156,6 @@ export class MatchGateway implements OnGatewayConnection, OnGatewayDisconnect {
       this.logger.warn('No matchId on socket');
       return;
     }
-
-    this.logger.log(
-      `Ready status in match ${client.matchId}: User ${data.userId} is ${data.isReady ? 'ready' : 'waiting'}`
-    );
 
     // Broadcast to all clients in this match
     this.server.to(`match:${client.matchId}`).emit('READY_STATUS', {

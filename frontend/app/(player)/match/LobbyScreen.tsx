@@ -66,6 +66,7 @@ export default function LobbyScreen() {
   const [currentView, setCurrentView]           = useState<"list" | "room">("list");
   const [hostedMatches, setHostedMatches]       = useState<Match[]>([]);
   const [publicMatches, setPublicMatches]       = useState<Match[]>([]);
+  const [joinedMatches, setJoinedMatches]       = useState<Match[]>([]);
   const [activeMatch, setActiveMatch]           = useState<Match | null>(null);
   const [isSearching, setIsSearching]           = useState(false);
   const [loading, setLoading]                   = useState(true);
@@ -88,15 +89,28 @@ export default function LobbyScreen() {
     try {
       setLoading(true);
       const { hostedByMe, publicLobbies } = await matchAPI.getMatchesSeparated();
-      console.log("Hosted matches:", hostedByMe);
-      console.log("Public lobbies:", publicLobbies);
       
-      setHostedMatches(hostedByMe);
+      // Separate hosted matches from joined matches
+      const hosted: Match[] = [];
+      const joined: Match[] = [];
+
+      hostedByMe.forEach((match) => {
+        if (match.hostId === user?.id) {
+          // User created this match
+          hosted.push(match);
+        } else {
+          // User joined this match but didn't create it
+          joined.push(match);
+        }
+      });
+      
+      setHostedMatches(hosted);
+      setJoinedMatches(joined);
       setPublicMatches(publicLobbies.filter((m) => m.status === "WAITING" || m.status === "FULL"));
     } catch (e: any) {
-      console.log("Error loading matches:", e.response?.data ?? e.message);
-      // Fallback to empty arrays on error
+      // Silent fail on error
       setHostedMatches([]);
+      setJoinedMatches([]);
       setPublicMatches([]);
     } finally {
       setLoading(false);
@@ -194,7 +208,6 @@ export default function LobbyScreen() {
         isPrivate: false,
         isSquadMatch: false,
       });
-      console.log("Created match:", created);
       setActiveMatch(created);
       setCurrentView("room");
     } catch (e: any) {
@@ -228,9 +241,30 @@ export default function LobbyScreen() {
 
   const handlePositionSwapReceived = (data: any) => {
     // Update player positions when WebSocket receives a swap from another player
-    console.log("Position swap received:", data);
     const { fromTeam, fromPosition, toTeam, toPosition } = data;
     handleSwapPosition(fromTeam, fromPosition, toTeam, toPosition);
+  };
+
+  const handlePlayerJoined = async (data: any) => {
+    // Refresh match data when a player joins
+    if (!activeMatch) return;
+    try {
+      const updated = await matchAPI.getMatch(activeMatch.matchId);
+      setActiveMatch(updated);
+    } catch (e) {
+      // Silent fail
+    }
+  };
+
+  const handlePlayerLeft = async (data: any) => {
+    // Refresh match data when a player leaves
+    if (!activeMatch) return;
+    try {
+      const updated = await matchAPI.getMatch(activeMatch.matchId);
+      setActiveMatch(updated);
+    } catch (e) {
+      // Silent fail
+    }
   };
 
   const handleInvitePlayer = (teamIndex: number, slotIndex: number) => {
@@ -313,15 +347,19 @@ export default function LobbyScreen() {
         playerToken={playerToken ?? undefined}
         onPositionSwapReceived={handlePositionSwapReceived}
         onSwapPosition={handleSwapPosition}
+        onPlayerJoined={handlePlayerJoined}
+        onPlayerLeft={handlePlayerLeft}
+        roomCode={activeMatch.joinCode ?? undefined}
       />
     );
   }
 
-  const allMatches = [...hostedMatches, ...publicMatches];
+  const allMatches = [...hostedMatches, ...joinedMatches, ...publicMatches];
 
   return (
     <LobbyList
       hostedLobbies={hostedMatches.map(mapMatchToLobby)}
+      joinedLobbies={joinedMatches.map(mapMatchToLobby)}
       publicLobbies={publicMatches.map(mapMatchToLobby)}
       onJoinLobby={handleJoinLobby}
       onJoinByCode={handleJoinByCode}

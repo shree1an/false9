@@ -65,7 +65,7 @@ export class MatchService {
     }
 
     // Create match
-    const joinCode = dto.isPrivate ? this.generateJoinCode() : null;
+    const joinCode = this.generateJoinCode();
     const match = await prisma.match.create({
       data: {
         hostId,
@@ -428,14 +428,46 @@ export class MatchService {
   ): Promise<MatchResponseDto> {
     const match = await prisma.match.findUnique({
       where: { joinCode },
+      include: { players: true },
     });
     if (!match) throw new NotFoundException('Invalid join code');
 
-    if (!match.isPrivate) {
-      throw new BadRequestException('This match is not private');
+    // Auto-assign best available position
+    const maxPerTeam = match.maxPlayers / 2;
+    const takenAlpha = match.players
+      .filter(p => p.team === Team.ALPHA)
+      .map(p => p.position);
+    const takenBravo = match.players
+      .filter(p => p.team === Team.BRAVO)
+      .map(p => p.position);
+
+    let team = dto.team;
+    let position = dto.position;
+
+    // Try to find open slot in requested team
+    const openInRequestedTeam = Array.from({ length: maxPerTeam }, (_, i) => i).find(
+      (i) => !(team === Team.ALPHA ? takenAlpha : takenBravo).includes(i)
+    );
+
+    if (openInRequestedTeam !== undefined) {
+      position = openInRequestedTeam;
+    } else {
+      // If requested team is full, try the other team
+      const otherTeam = team === Team.ALPHA ? Team.BRAVO : Team.ALPHA;
+      const openInOtherTeam = Array.from({ length: maxPerTeam }, (_, i) => i).find(
+        (i) => !(otherTeam === Team.ALPHA ? takenAlpha : takenBravo).includes(i)
+      );
+
+      if (openInOtherTeam !== undefined) {
+        team = otherTeam;
+        position = openInOtherTeam;
+      } else {
+        throw new ConflictException('Match is full');
+      }
     }
 
-    return this.joinMatch(userId, match.matchId, dto);
+    // Call joinMatch with the auto-assigned position
+    return this.joinMatch(userId, match.matchId, { team, position } as JoinMatchDto);
   }
 
   /**
