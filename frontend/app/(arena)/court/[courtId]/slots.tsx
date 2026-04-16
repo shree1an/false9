@@ -12,6 +12,7 @@ import SlotCard from '../../../../components/slot/SlotCard';
 
 interface Slot {
   slotId: number;
+  dayOfWeek: number;
   startTime: string;
   endTime: string;
   price: number | null;
@@ -42,19 +43,21 @@ export default function EditSlotsScreen() {
     days: string[];
   }) => {
     try {
+      const dayMap: Record<string, number> = {
+        MON: 1, TUE: 2, WED: 3, THU: 4, FRI: 5, SAT: 6, SUN: 7,
+      };
+
       await Promise.all(
         data.days.map(day => {
-          const date = getNextDateForDay(day);
-
-          const start = new Date(`${date}T00:00:00`);
-          start.setHours(data.startTime.getHours(), data.startTime.getMinutes(), 0, 0);
-
-          const end = new Date(`${date}T00:00:00`);
-          end.setHours(data.endTime.getHours(), data.endTime.getMinutes(), 0, 0);
+          const startHours = String(data.startTime.getHours()).padStart(2, '0');
+          const startMinutes = String(data.startTime.getMinutes()).padStart(2, '0');
+          const endHours = String(data.endTime.getHours()).padStart(2, '0');
+          const endMinutes = String(data.endTime.getMinutes()).padStart(2, '0');
 
           return createSlot(Number(courtId), {
-            startTime: start.toISOString(),
-            endTime: end.toISOString(),
+            dayOfWeek: dayMap[day] || 1,
+            startTime: `${startHours}:${startMinutes}`,
+            endTime: `${endHours}:${endMinutes}`,
             price: data.price ? Number(data.price) : undefined,
           });
         })
@@ -100,12 +103,12 @@ export default function EditSlotsScreen() {
     ]);
   };
 
-  const filteredSlots = slots.filter(slot => {
-    const day = new Date(slot.startTime)
-      .toLocaleDateString('en-US', { weekday: 'short' })
-      .toUpperCase();
-    return day === selectedDay.slice(0, 3);
-  });
+  const dayMap: Record<string, number> = {
+    MON: 1, TUE: 2, WED: 3, THU: 4, FRI: 5, SAT: 6, SUN: 7,
+  };
+  const selectedDayNumber = dayMap[selectedDay] || 1;
+
+  const filteredSlots = slots.filter(slot => slot.dayOfWeek === selectedDayNumber);
 
   return (
     <View style={styles.container}>

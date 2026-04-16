@@ -101,9 +101,9 @@ model Slot {
   courtId    Int
   court      Court    @relation(fields: [courtId], references: [courtId])
 
-  startTime  DateTime
-  endTime    DateTime
-
+  dayOfWeek  Int
+  startTime  String
+  endTime    String
   price      Float?
 
   bookings   Booking[]
@@ -114,23 +114,25 @@ model Slot {
 }
 
 model Booking {
-  bookingId Int @id @default(autoincrement())
+  bookingId   Int @id @default(autoincrement())
 
-  userId Int?
-  user   User? @relation(fields: [userId], references: [userId])
+  userId      Int?
+  user        User? @relation(fields: [userId], references: [userId])
 
-  slotId Int
-  slot   Slot @relation(fields: [slotId], references: [slotId])
+  slotId      Int
+  slot        Slot @relation(fields: [slotId], references: [slotId])
+  
+  bookingDate DateTime @db.Date  // The specific date they're booking (2025-01-20)
 
-  status BookingStatus @default(PENDING)
+  status      BookingStatus @default(PENDING)
 
   manualName  String?
   manualPhone String?
 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 
-  @@unique([userId, slotId])
+  @@unique([slotId, bookingDate])  // Can't double-book same slot on same date
 }
 
 enum BookingStatus {

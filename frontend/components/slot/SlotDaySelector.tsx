@@ -2,9 +2,16 @@ import React from 'react';
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
 import { useThemeColors } from '@/hooks/use-theme-color';
 import { Fonts } from '@/constants/theme';
-import { Slot } from './SlotCard';
 
 const DAYS = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
+
+interface Slot {
+  slotId: number;
+  dayOfWeek: number;  // 1=Monday, 2=Tuesday, ... 7=Sunday
+  startTime: string;  // "09:00"
+  endTime: string;    // "10:00"
+  price: number | null;
+}
 
 interface Props {
   slots: Slot[];
@@ -15,13 +22,13 @@ interface Props {
 export default function SlotDaySelector({ slots, selectedDay, onSelectDay }: Props) {
   const C = useThemeColors();
 
+  const dayMap: Record<string, number> = {
+    MON: 1, TUE: 2, WED: 3, THU: 4, 
+    FRI: 5, SAT: 6, SUN: 7,
+  };
+
   const countForDay = (day: string) =>
-    slots.filter(slot => {
-      const slotDay = new Date(slot.startTime)
-        .toLocaleDateString('en-US', { weekday: 'short' })
-        .toUpperCase();
-      return slotDay === day.slice(0, 3);
-    }).length;
+    slots.filter(slot => slot.dayOfWeek === dayMap[day]).length;
 
   return (
     <View>

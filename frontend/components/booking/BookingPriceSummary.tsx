@@ -7,9 +7,10 @@ type Props = {
   discount?: number;
   onConfirm?: () => void;
   loading?: boolean;
+  disabled?: boolean;
 };
 
-export default function BookingPriceSummary({ price, discount, onConfirm, loading }: Props) {
+export default function BookingPriceSummary({ price, discount, onConfirm, loading, disabled }: Props) {
   const C = useThemeColors();
 
   return (

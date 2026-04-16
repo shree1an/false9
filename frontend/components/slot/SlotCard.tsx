@@ -9,8 +9,8 @@ import { Fonts } from '@/constants/theme';
 
 export interface Slot {
   slotId: number;
-  startTime: string;
-  endTime: string;
+  startTime: string;  // "09:00"
+  endTime: string;    // "10:00"
   price: number | null;
 }
 
@@ -26,23 +26,12 @@ const TIME_OPTIONS = [
   '18:00', '19:00', '20:00', '21:00', '22:00',
 ];
 
+// "09:00" → "9:00 AM"
 function formatDisplay(timeStr: string): string {
   const [h, m] = timeStr.split(':').map(Number);
   const meridiem = h >= 12 ? 'PM' : 'AM';
   const hour = h % 12 || 12;
   return `${hour}:${String(m).padStart(2, '0')} ${meridiem}`;
-}
-
-function isoToTimeStr(iso: string): string {
-  const d = new Date(iso);
-  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-}
-
-function timeStrToIso(timeStr: string, referenceIso: string): string {
-  const [h, m] = timeStr.split(':').map(Number);
-  const d = new Date(referenceIso);
-  d.setHours(h, m, 0, 0);
-  return d.toISOString();
 }
 
 // ── Mini Time Dropdown ────────────────────────────────────────────────────────
@@ -127,18 +116,15 @@ export default function SlotCard({ slot, onDelete, onEdit }: Props) {
   const C = useThemeColors();
 
   const [editVisible, setEditVisible] = useState(false);
-  const [selectedStart, setSelectedStart] = useState(isoToTimeStr(slot.startTime));
-  const [selectedEnd, setSelectedEnd] = useState(isoToTimeStr(slot.endTime));
+  const [selectedStart, setSelectedStart] = useState(slot.startTime);
+  const [selectedEnd, setSelectedEnd] = useState(slot.endTime);
   const [price, setPrice] = useState(slot.price != null ? String(slot.price) : '');
   const [saving, setSaving] = useState(false);
 
-  const formatTime = (iso: string) =>
-    new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-
   const openEdit = () => {
-    // reset to current slot values every time modal opens
-    setSelectedStart(isoToTimeStr(slot.startTime));
-    setSelectedEnd(isoToTimeStr(slot.endTime));
+    // Reset to current slot values every time modal opens
+    setSelectedStart(slot.startTime);
+    setSelectedEnd(slot.endTime);
     setPrice(slot.price != null ? String(slot.price) : '');
     setEditVisible(true);
   };
@@ -150,8 +136,8 @@ export default function SlotCard({ slot, onDelete, onEdit }: Props) {
     }
     setSaving(true);
     await onEdit(slot.slotId, {
-      startTime: timeStrToIso(selectedStart, slot.startTime),
-      endTime: timeStrToIso(selectedEnd, slot.endTime),
+      startTime: selectedStart,   // already "HH:MM"
+      endTime: selectedEnd,       // already "HH:MM"
       price: price ? Number(price) : null,
     });
     setSaving(false);
@@ -166,8 +152,9 @@ export default function SlotCard({ slot, onDelete, onEdit }: Props) {
         </View>
 
         <View style={styles.slotInfo}>
+          {/* ✅ formatDisplay works directly on "09:00" strings */}
           <Text style={[styles.slotTime, { color: C.text, fontFamily: Fonts.bold }]}>
-            {formatTime(slot.startTime)} — {formatTime(slot.endTime)}
+            {formatDisplay(slot.startTime)} — {formatDisplay(slot.endTime)}
           </Text>
           {slot.price != null && (
             <Text style={[styles.slotPrice, { color: C.primary, fontFamily: Fonts.bold }]}>

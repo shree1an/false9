@@ -254,16 +254,13 @@ export class MatchService {
     });
     if (!match) return;
 
-    // Set status to FULL
     await prisma.match.update({
       where: { matchId },
       data: { status: MatchStatus.FULL },
     });
 
-    // If slot exists, try to confirm booking
     if (match.slotId) {
       try {
-        // Check slot availability
         const slot = await prisma.slot.findUnique({
           where: { slotId: match.slotId },
         });
@@ -272,23 +269,26 @@ export class MatchService {
           return;
         }
 
-        // Create booking
+        // Use today's date as the booking date
+        // Ideally, match should store its own matchDate — add it to the schema
+        const bookingDate = new Date();
+        bookingDate.setHours(0, 0, 0, 0); // strip time, keep date only
+
         const booking = await prisma.booking.create({
           data: {
             userId: match.hostId,
             slotId: match.slotId,
+            bookingDate,
             status: BookingStatus.APPROVED,
           },
         });
 
-        // Update match status to CONFIRMED
         await prisma.match.update({
           where: { matchId },
           data: { status: MatchStatus.CONFIRMED },
         });
       } catch (error) {
         console.error('Error creating booking:', error);
-        // Match stays FULL if booking fails
       }
     }
   }

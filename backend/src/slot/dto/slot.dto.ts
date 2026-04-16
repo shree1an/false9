@@ -1,19 +1,20 @@
-// src/arena/dto/create-slot.dto.ts
-import { IsNotEmpty, IsNumber, IsDateString } from 'class-validator';
+import { IsInt, IsString, IsOptional, IsNumber, Min, Max, Matches } from 'class-validator';
 
 export class SlotDto {
-  @IsNumber()
-  courtId!: number;
+  @IsInt()
+  @Min(1)
+  @Max(7)
+  dayOfWeek!: number;
 
-  @IsDateString()
-  @IsNotEmpty()
+  @IsString()
+  @Matches(/^\d{2}:\d{2}$/, { message: 'startTime must be in HH:MM format' })
   startTime!: string;
 
-  @IsDateString()
-  @IsNotEmpty()
+  @IsString()
+  @Matches(/^\d{2}:\d{2}$/, { message: 'endTime must be in HH:MM format' })
   endTime!: string;
 
+  @IsOptional()
   @IsNumber()
-  @IsNotEmpty()
   price?: number;
 }

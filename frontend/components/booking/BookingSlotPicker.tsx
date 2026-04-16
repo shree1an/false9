@@ -1,51 +1,91 @@
-import React from "react";
-import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
-import { useThemeColors } from "@/hooks/use-theme-color";
+import React from 'react';
+import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { useThemeColors } from '@/hooks/use-theme-color';
+import { Fonts } from '@/constants/theme';
 
-type Slot = {
+interface Slot {
   slotId: number;
   startTime: string;
   endTime: string;
-  price?: number;
-};
+  price: number | null;
+  isBooked: boolean;
+  booking?: any;
+}
 
-type Props = {
+interface Props {
   slots: Slot[];
-  selectedSlotId?: number | null;
-  onSelect?: (slotId: number, price: number) => void;
-};
+  selectedSlotId: number | null;
+  onSelect: (slotId: number, price: number, isBooked: boolean) => void;
+}
 
 export default function BookingSlotPicker({ slots, selectedSlotId, onSelect }: Props) {
   const C = useThemeColors();
 
-  const formatTime = (time: string) =>
-    new Date(time).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  if (slots.length === 0) {
+    return (
+      <View style={styles.container}>
+        <Text style={[styles.emptyText, { color: C.textMuted, fontFamily: Fonts.medium }]}>
+          No slots available for this date
+        </Text>
+      </View>
+    );
+  }
 
   return (
-    <View style={styles.section}>
-      <Text style={[styles.sectionLabel, { color: C.text }]}>AVAILABLE SLOTS</Text>
+    <View style={styles.container}>
+      <Text style={[styles.title, { color: C.text, fontFamily: Fonts.bold }]}>
+        Select Time Slot
+      </Text>
       <View style={styles.grid}>
-        {slots.map((slot) => {
-          const active = slot.slotId === selectedSlotId;
+        {slots.map(slot => {
+          const isSelected = selectedSlotId === slot.slotId;
+          const isBooked = slot.isBooked;
+
           return (
             <TouchableOpacity
               key={slot.slotId}
-              onPress={() => onSelect?.(slot.slotId, slot.price ?? 0)}
+              disabled={isBooked}
+              onPress={() => onSelect(slot.slotId, slot.price ?? 0, isBooked)}
               style={[
-                styles.slotBtn,
+                styles.slotButton,
                 {
-                  backgroundColor: active ? C.primary : C.card,
-                  borderColor: active ? C.primary : C.border,
+                  backgroundColor: isBooked 
+                    ? C.cardAlt 
+                    : isSelected 
+                    ? C.primary 
+                    : C.card,
+                  borderColor: isBooked
+                    ? C.border
+                    : isSelected
+                    ? C.primary
+                    : C.border,
+                  opacity: isBooked ? 0.5 : 1,
                 },
               ]}
-              activeOpacity={0.8}
             >
-              <Text style={[styles.slotText, { color: active ? C.liveText : C.text }]}>
-                {formatTime(slot.startTime)}
+              <Text
+                style={[
+                  styles.timeText,
+                  {
+                    color: isBooked 
+                      ? C.text
+                      : isSelected 
+                      ? C.liveText 
+                      : C.text,
+                    fontFamily: Fonts.semibold,
+                  },
+                ]}
+              >
+                {slot.startTime} - {slot.endTime}
               </Text>
-              {slot.price && (
-                <Text style={[styles.priceText, { color: active ? C.liveText : C.textMuted }]}>
-                  Rs {slot.price}
+              {isBooked && (
+                <Text
+                  style={[
+                    styles.bookedText,
+                    { color: C.text, fontFamily: Fonts.medium },
+                  ]}
+                >
+                  Booked
                 </Text>
               )}
             </TouchableOpacity>
@@ -57,14 +97,19 @@ export default function BookingSlotPicker({ slots, selectedSlotId, onSelect }: P
 }
 
 const styles = StyleSheet.create({
-  section: { marginBottom: 24, paddingHorizontal: 16 },
-  sectionLabel: { fontSize: 13, fontWeight: "800", letterSpacing: 1.5, marginBottom: 14 },
-  grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
-  slotBtn: {
-    width: "30%", paddingVertical: 14,
-    borderRadius: 12, borderWidth: 1,
-    alignItems: "center", gap: 4,
+  container: { paddingHorizontal: 20, paddingVertical: 16 },
+  title: { fontSize: 18, marginBottom: 12 },
+  emptyText: { textAlign: 'center', fontSize: 14, paddingVertical: 20 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  slotButton: {
+    paddingVertical: 10,
+    paddingHorizontal: 5,
+    borderRadius: 12,
+    borderWidth: 1,
+    minWidth: '32%',
+    alignItems: 'center',
   },
-  slotText: { fontSize: 14, fontWeight: "700" },
-  priceText: { fontSize: 11, fontWeight: "600" },
+  timeText: { fontSize: 14 },
+  priceText: { fontSize: 12, marginTop: 4 },
+  bookedText: { fontSize: 11, marginTop: 2 },
 });

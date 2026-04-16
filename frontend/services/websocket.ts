@@ -26,7 +26,7 @@ class MatchWebSocketService {
     return new Promise((resolve, reject) => {
       try {
         // Use the same IP and port as the API backend
-        const baseUrl = 'http://192.168.0.152:3000';
+        const baseUrl = 'http://192.168.1.2:3000';
         
         this.socket = io(baseUrl, {
           query: {
@@ -46,7 +46,7 @@ class MatchWebSocketService {
         const connectionTimeout = setTimeout(() => {
           if (!this.socket?.connected) {
             // Log warning but don't reject - WebSocket is optional
-            console.warn('⚠️ WebSocket connection timeout');
+            console.warn('WebSocket connection timeout');
             resolve();
           }
         }, 10000);

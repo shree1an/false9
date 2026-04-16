@@ -6,7 +6,7 @@ import { useContext } from "react";
 import { AuthContext } from "@/context/AuthContext";
 
 import { getCourtById } from "@/api/court.api";
-import { getAllSlotsByCourt } from "@/api/slot.api";
+import { getAvailableSlots } from "@/api/slot.api";
 import { bookSlot } from "@/api/booking.api";
 
 import BookingImageSlider  from "@/components/booking/BookingImageSlider";
@@ -23,20 +23,29 @@ type Props = {
   onSuccess?: () => void;
 };
 
+interface SlotWithStatus {
+  slotId: number;
+  startTime: string;
+  endTime: string;
+  price: number | null;
+  isBooked: boolean;
+  booking: any | null;
+}
+
 export default function BookingScreen({ courtId: courtIdProp, onSuccess }: Props) {
   const C = useThemeColors();
   const { courtId: courtIdParam } = useLocalSearchParams<{ courtId: string }>();
   const courtId = courtIdProp ?? courtIdParam;
   const { user } = useContext(AuthContext);
 
-  const [court, setCourt]                   = useState<any>(null);
-  const [slots, setSlots]                   = useState<any[]>([]);
-  const [loading, setLoading]               = useState(true);
-  const [slotsLoading, setSlotsLoading]     = useState(false);
+  const [court, setCourt] = useState<any>(null);
+  const [slots, setSlots] = useState<SlotWithStatus[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [slotsLoading, setSlotsLoading] = useState(false);
   const [selectedSlotId, setSelectedSlotId] = useState<number | null>(null);
-  const [selectedPrice, setSelectedPrice]   = useState<number>(0);
-  const [selectedDate, setSelectedDate]     = useState<Date>(new Date());
-  const [booking, setBooking]               = useState(false);
+  const [selectedPrice, setSelectedPrice] = useState<number>(0);
+  const [selectedDate, setSelectedDate] = useState<Date>(new Date());
+  const [booking, setBooking] = useState(false);
 
   // Load court data once
   useEffect(() => {
@@ -64,12 +73,14 @@ export default function BookingScreen({ courtId: courtIdProp, onSuccess }: Props
       try {
         setSlotsLoading(true);
         const dateString = selectedDate.toISOString().split("T")[0];
-        const slotsRes = await getAllSlotsByCourt(Number(courtId), dateString);
+        const slotsRes = await getAvailableSlots(Number(courtId), dateString);
         setSlots(slotsRes.data);
 
-        if (slotsRes.data?.length > 0) {
-          setSelectedSlotId(slotsRes.data[0].slotId);
-          setSelectedPrice(slotsRes.data[0].price ?? 0);
+        // Auto-select first available (unbooked) slot
+        const firstAvailable = slotsRes.data.find((s: SlotWithStatus) => !s.isBooked);
+        if (firstAvailable) {
+          setSelectedSlotId(firstAvailable.slotId);
+          setSelectedPrice(firstAvailable.price ?? 0);
         } else {
           setSelectedSlotId(null);
           setSelectedPrice(0);
@@ -85,7 +96,11 @@ export default function BookingScreen({ courtId: courtIdProp, onSuccess }: Props
     loadSlots();
   }, [courtId, selectedDate]);
 
-  const handleSlotSelect = (slotId: number, price: number) => {
+  const handleSlotSelect = (slotId: number, price: number, isBooked: boolean) => {
+    if (isBooked) {
+      Alert.alert("Unavailable", "This slot is already booked");
+      return;
+    }
     setSelectedSlotId(slotId);
     setSelectedPrice(price);
   };
@@ -96,11 +111,20 @@ export default function BookingScreen({ courtId: courtIdProp, onSuccess }: Props
       return;
     }
 
+    // Check if selected slot is booked
+    const selectedSlot = slots.find(s => s.slotId === selectedSlotId);
+    if (selectedSlot?.isBooked) {
+      Alert.alert("Error", "This slot is no longer available");
+      return;
+    }
+
     try {
       setBooking(true);
 
-      // 1. Book the slot
-      const res = await bookSlot(selectedSlotId);
+      const dateString = selectedDate.toISOString().split("T")[0];
+
+      // 1. Book the slot with the date
+      const res = await bookSlot(selectedSlotId, dateString);
       console.log("Booking response:", res.data);
 
       // 2. Create a match linked to that slot
@@ -171,6 +195,7 @@ export default function BookingScreen({ courtId: courtIdProp, onSuccess }: Props
           price={selectedPrice}
           onConfirm={handleConfirm}
           loading={booking}
+          disabled={!selectedSlotId || slots.find(s => s.slotId === selectedSlotId)?.isBooked}
         />
 
         <BookingReviews total={court.reviewsCount ?? 0} />

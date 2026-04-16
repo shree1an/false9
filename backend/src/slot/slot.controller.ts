@@ -9,13 +9,23 @@ import { SlotDto } from './dto/slot.dto.js';
 export class SlotController {
   constructor(private readonly slotService: SlotService) {}
 
-  // GET /slots/court/:courtId?date=2025-01-15
-  @Get('court/:courtId')
-  getAllSlotsByCourt(
+  // GET /slots/court/:courtId/available?date=YYYY-MM-DD
+  @Get('court/:courtId/available')
+  getAvailableSlots(
     @Param('courtId', ParseIntPipe) courtId: number,
-    @Query('date') date?: string,
+    @Query('date') date: string,
   ) {
-    return this.slotService.getAllSlotsByCourt(courtId, date);
+    if (!date) {
+      throw new Error('Date query parameter is required');
+    }
+    return this.slotService.getAvailableSlotsForDate(courtId, date);
+  }
+
+  // GET /slots/court/:courtId
+  // Returns all slots for a court (management/admin view)
+  @Get('court/:courtId')
+  getAllSlotsByCourt(@Param('courtId', ParseIntPipe) courtId: number) {
+    return this.slotService.getAllSlotsByCourt(courtId);
   }
 
   // GET /slots/:slotId
