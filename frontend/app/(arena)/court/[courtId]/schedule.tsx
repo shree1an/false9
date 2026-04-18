@@ -26,20 +26,10 @@ function getWeekStrip(anchor: Date): Date[] {
   });
 }
 
-function formatHour(iso: string) {
-  const d = new Date(iso);
-  return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
-}
-
 function isSameDay(a: Date, b: Date) {
   return a.getDate() === b.getDate() &&
          a.getMonth() === b.getMonth() &&
          a.getFullYear() === b.getFullYear();
-}
-
-function isLiveNow(startIso: string, endIso: string) {
-  const now = Date.now();
-  return new Date(startIso).getTime() <= now && new Date(endIso).getTime() >= now;
 }
 
 export default function ScheduleScreen() {
@@ -61,79 +51,135 @@ export default function ScheduleScreen() {
   const fetchSlots = useCallback(async () => {
     setLoading(true);
     try {
-        const [slotsRes, bookingsRes] = await Promise.all([
+      const [slotsRes, bookingsRes] = await Promise.all([
         getAllSlotsByCourt(Number(courtId)),
         getArenaBookings()
-        ]);
+      ]);
 
-        setSlots(slotsRes.data);
-        setBookings(bookingsRes.data);
+      console.log('Fetched slots:', slotsRes.data);
+      console.log('Fetched bookings:', bookingsRes.data);
+      console.log('Slots dayOfWeek values:', slotsRes.data.map((s: any) => ({ slotId: s.slotId, dayOfWeek: s.dayOfWeek, type: typeof s.dayOfWeek })));
+
+      setSlots(slotsRes.data);
+      setBookings(bookingsRes.data);
 
     } catch (err) {
-        console.error(err);
+      console.error('Fetch error:', err);
     } finally {
-        setLoading(false);
+      setLoading(false);
     }
   }, [courtId]);
 
-  const openManualBooking = (slotId:number) => {
+  const openManualBooking = (slotId: number) => {
     setManualSlot(slotId);
-    };
+  };
 
-    const confirmManualBooking = async () => {
+  const confirmManualBooking = async () => {
     if (!playerName || !playerPhone) {
-        Alert.alert("Enter name and phone");
-        return;
+      Alert.alert("Error", "Please enter name and phone");
+      return;
     }
 
+    if (!manualSlot) return;
+
     try {
-        await manualBooking(manualSlot!, playerName, playerPhone);
+      // Format the selected date as YYYY-MM-DD
+      const bookingDate = selectedDate.toISOString().split('T')[0];
+      
+      await manualBooking(manualSlot, bookingDate, playerName, playerPhone);
 
-        setManualSlot(null);
-        setPlayerName('');
-        setPlayerPhone('');
+      setManualSlot(null);
+      setPlayerName('');
+      setPlayerPhone('');
 
-        fetchSlots();
-    } catch (e) {
-        Alert.alert("Booking failed");
+      fetchSlots();
+      Alert.alert("Success", "Manual booking created");
+    } catch (e: any) {
+      console.error(e);
+      Alert.alert("Booking failed", e?.response?.data?.message || "Unknown error");
     }
   };
 
   useEffect(() => { fetchSlots(); }, [fetchSlots]);
 
-  // filter slots for selected date
-    const daySlots: ScheduleSlot[] = slots
-    .filter(s => isSameDay(new Date(s.startTime), selectedDate))
+  // Filter slots for selected date using dayOfWeek
+  // Convert JavaScript's 0-6 (Sun-Sat) to schema's 1-7 (Mon-Sun, with Sun=7)
+  const selectedDayOfWeek = selectedDate.getDay() === 0 ? 7 : selectedDate.getDay();
+
+  console.log('🔍 FILTERING SLOTS - Selected Date:', {
+    selectedDate: selectedDate.toISOString(),
+    jsDayOfWeek: selectedDate.getDay(),
+    convertedSelectedDayOfWeek: selectedDayOfWeek,
+    totalSlotsAvailable: slots.length,
+    allSlots: slots.map((s: any) => ({ id: s.slotId, day: s.dayOfWeek }))
+  });
+
+  const daySlots: ScheduleSlot[] = slots
+    .filter(s => {
+      // Convert both to numbers to handle any type mismatches (string vs number)
+      const slotDayOfWeek = Number(s.dayOfWeek);
+      const matches = slotDayOfWeek === selectedDayOfWeek;
+      console.log(`  Slot #${s.slotId}: dayOfWeek=${s.dayOfWeek} (type: ${typeof s.dayOfWeek}, parsed: ${slotDayOfWeek}) vs selected=${selectedDayOfWeek} → ${matches ? '✅ MATCH' : '❌ NO MATCH'}`);
+      return matches;
+    })
     .map(s => {
-        const booking = bookings.find(
-        b => b.slotId === s.slotId && b.status !== 'REJECTED'
-        );
+      // Find booking for this slot on the selected date
+      const selectedDateString = selectedDate.toISOString().split('T')[0];
+      
+      const booking = bookings.find(b => {
+        if (b.slotId !== s.slotId) return false;
+        if (b.status === 'REJECTED' || b.status === 'CANCELLED') return false;
+        
+        // Compare booking date with selected date
+        const bookingDateString = new Date(b.bookingDate).toISOString().split('T')[0];
+        return bookingDateString === selectedDateString;
+      });
 
-        let status: SlotStatus = 'OPEN';
+      let status: SlotStatus = 'OPEN';
 
-        if (booking) {
+      if (booking) {
         if (booking.status === 'PENDING') status = 'PENDING';
         if (booking.status === 'APPROVED') status = 'BOOKED';
-        }
+      }
 
-        return {
+      return {
         slotId: s.slotId,
-        time: formatHour(s.startTime),
+        time: `${s.startTime} - ${s.endTime}`,
         status,
-        title: booking?.user?.name || booking?.manualName,
+        title: booking?.manualName || booking?.user?.userName || booking?.user?.firstName || 'Open Slot',
         subtitle: booking
-            ? booking.status
-            : s.price
-            ? `Rs ${s.price}`
-            : 'Available',
-        };
-    });
+          ? `${booking.status} • ${booking.manualPhone || booking.user?.phone || 'N/A'}`
+          : s.price
+          ? `Rs ${s.price}`
+          : 'Available',
+      };
+    })
+    .sort((a, b) => a.time.localeCompare(b.time)); // Sort by time
 
-  // stats
-  const totalBookings = slots.filter(s => s.status === 'BOOKED').length;
-  const totalRevenue  = slots.reduce((acc, s) => acc + (s.price ?? 0), 0);
-  const capacity      = slots.length > 0
-    ? Math.round((totalBookings / slots.length) * 100)
+  console.log(`✅ FILTER RESULT: ${daySlots.length} slots matched for day ${selectedDayOfWeek}`, daySlots);
+
+  // Calculate stats for the selected date
+  const selectedDateString = selectedDate.toISOString().split('T')[0];
+  
+  const bookingsForDate = bookings.filter(b => {
+    const bookingDateString = new Date(b.bookingDate).toISOString().split('T')[0];
+    return bookingDateString === selectedDateString && 
+           b.status !== 'REJECTED' && 
+           b.status !== 'CANCELLED';
+  });
+
+  const totalBookings = bookingsForDate.filter(b => b.status === 'APPROVED').length;
+  
+  const totalRevenue = bookingsForDate
+    .filter(b => b.status === 'APPROVED')
+    .reduce((acc, b) => {
+      const slot = slots.find(s => s.slotId === b.slotId);
+      return acc + (slot?.price ?? 0);
+    }, 0);
+
+  const slotsForDay = slots.filter(s => s.dayOfWeek === selectedDayOfWeek);
+  const capacity = slotsForDay.length > 0
+    ? Math.round((totalBookings / slotsForDay.length) * 100)
     : 0;
 
   return (
@@ -234,7 +280,7 @@ export default function ScheduleScreen() {
 
         {!loading && daySlots.length === 0 && (
           <Text style={[styles.emptyText, { color: C.textMuted, fontFamily: Fonts.medium }]}>
-            No slots defined for this day.
+            No slots defined for {WEEK_DAYS[selectedDayOfWeek === 7 ? 0 : selectedDayOfWeek]}.
           </Text>
         )}
 
@@ -259,7 +305,7 @@ export default function ScheduleScreen() {
                 {capacity}%
               </Text>
               <Text style={[styles.statSub, { color: C.liveText, fontFamily: Fonts.medium }]}>
-                Peak hour efficiency reached
+                {totalBookings} of {slotsForDay.length} slots booked
               </Text>
             </View>
 
@@ -309,7 +355,7 @@ export default function ScheduleScreen() {
         onCancel={() => setManualSlot(null)}
         onConfirm={confirmManualBooking}
         C={C}
-        />
+      />
     </View>
   );
 }

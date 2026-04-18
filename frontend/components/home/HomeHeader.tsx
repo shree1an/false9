@@ -28,6 +28,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingTop: 10,
     paddingHorizontal: 18,
+    marginBottom: 8,
   },
   logo: {
     fontSize: 22,

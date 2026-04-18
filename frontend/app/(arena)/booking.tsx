@@ -41,13 +41,15 @@ export default function ArenaBookingsScreen() {
     switch (activeTab) {
       case "TODAY":
         return bookings.filter(b =>
-          new Date(b.slot.startTime).toDateString() === today
+          new Date(b.bookingDate).toDateString() === today
         );
       case "UPCOMING":
-        return bookings.filter(b =>
-          new Date(b.slot.startTime) > now &&
-          ["PENDING", "APPROVED"].includes(b.status)
-        );
+        return bookings.filter(b => {
+          const [hours, minutes] = b.slot.endTime.split(':').map(Number);
+          const endDateTime = new Date(b.bookingDate);
+          endDateTime.setHours(hours, minutes, 0);
+          return endDateTime > now && ["PENDING", "APPROVED"].includes(b.status);
+        });
       case "PENDING":
         return bookings.filter(b => b.status === "PENDING");
       case "APPROVED":
@@ -125,7 +127,14 @@ export default function ArenaBookingsScreen() {
           >
             {/* User + Status */}
             <View style={styles.row}>
-              <Text style={[styles.username, { color: C.text }]}>{b.user.userName}</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.username, { color: C.text }]}>
+                  {b.manualName || b.user?.userName || "Unknown"}
+                </Text>
+                <Text style={[styles.meta, { color: C.textMuted, marginTop: 2 }]}>
+                  {b.manualPhone || b.user?.phone || "N/A"}
+                </Text>
+              </View>
               <View style={[styles.badge, { backgroundColor: statusColor(b.status) }]}>
                 <Text style={styles.badgeText}>{b.status}</Text>
               </View>
@@ -136,7 +145,7 @@ export default function ArenaBookingsScreen() {
               {b.slot.court.courtName} • {b.slot.court.arena.arenaName}
             </Text>
             <Text style={[styles.meta, { color: C.textMuted }]}>
-              {new Date(b.slot.startTime).toLocaleString()} – {new Date(b.slot.endTime).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+              {new Date(b.bookingDate).toLocaleDateString()} • {b.slot.startTime} – {b.slot.endTime}
             </Text>
             {b.slot.price && (
               <Text style={[styles.price, { color: C.primary }]}>Rs {b.slot.price}</Text>
@@ -161,7 +170,12 @@ export default function ArenaBookingsScreen() {
             )}
 
             {/* Cancel for APPROVED */}
-            {b.status === "APPROVED" && new Date(b.slot.endTime) > new Date() && (
+            {b.status === "APPROVED" && (() => {
+              const [hours, minutes] = b.slot.endTime.split(':').map(Number);
+              const endDateTime = new Date(b.bookingDate);
+              endDateTime.setHours(hours, minutes, 0);
+              return endDateTime > new Date();
+            })() && (
               <TouchableOpacity
                 style={[styles.btn, { backgroundColor: C.cardAlt, borderColor: C.border, borderWidth: 1, marginTop: 12 }]}
                 onPress={() => handleStatus(b.bookingId, "CANCELLED")}
