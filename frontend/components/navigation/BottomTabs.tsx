@@ -1,7 +1,82 @@
 import { Tabs } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import { StyleSheet } from "react-native";
+import { StyleSheet, View, Text, Platform, Pressable } from "react-native";
+import { usePathname } from "expo-router";           // ← key fix
 import { useThemeColors } from "../../hooks/use-theme-color";
+import { Fonts } from "@/constants/theme";
+
+function TabButton({
+  onPress,
+  onLongPress,
+  screen,
+}: any) {
+  const C = useThemeColors();
+  const pathname = usePathname();
+
+  // Match active state from actual current route
+  const focused =
+    pathname === `/${screen.name}` ||
+    pathname.endsWith(`/${screen.name}`) ||
+    (screen.name === "index" && (pathname === "/" || pathname.endsWith("/index")));
+
+  return (
+    <Pressable
+      onPress={onPress}
+      onLongPress={onLongPress}
+      style={btnStyles.root}
+      android_ripple={{ color: "transparent" }}
+    >
+      <View
+        style={[
+          btnStyles.pill,
+          focused && { backgroundColor: C.primary + "20" },
+        ]}
+      >
+        <Ionicons
+          name={focused ? screen.icon : (screen.iconOutline ?? screen.icon)}
+          size={20}
+          color={focused ? C.primary : C.tabIconDefault}
+        />
+        <Text
+          style={[
+            btnStyles.label,
+            focused && btnStyles.labelActive,
+            { color: focused ? C.primary : C.tabIconDefault },  // ← always inline, always wins
+          ]}
+          numberOfLines={1}
+        >
+          {screen.title}
+        </Text>
+      </View>
+    </Pressable>
+  );
+}
+
+const btnStyles = StyleSheet.create({
+  root: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  pill: {
+    flexDirection: "column",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 20,
+    gap: 3,
+  },
+  label: {
+    fontSize: 11,
+    fontFamily: Fonts.medium,
+    letterSpacing: 0.2,
+    textAlign: "center",
+  },
+  labelActive: {
+    fontFamily: Fonts.bold,   // only weight changes here, color is always inline
+  },
+});
 
 export default function BottomTabs({ screens }: any) {
   const C = useThemeColors();
@@ -10,13 +85,14 @@ export default function BottomTabs({ screens }: any) {
     <Tabs
       screenOptions={{
         headerShown: false,
+        tabBarShowLabel: false,
         tabBarStyle: [
           styles.tabBar,
-          { backgroundColor: C.background, borderTopColor: C.border },
+          {
+            backgroundColor: C.card,
+            borderTopColor: C.border,
+          },
         ],
-        tabBarActiveTintColor: C.primary,
-        tabBarInactiveTintColor: C.tabIconDefault,
-        tabBarLabelStyle: styles.label,
       }}
     >
       {screens.map((screen: any) => (
@@ -25,8 +101,12 @@ export default function BottomTabs({ screens }: any) {
           name={screen.name}
           options={{
             title: screen.title,
-            tabBarIcon: ({ color, size }) => (
-              <Ionicons name={screen.icon} size={size} color={color} />
+            tabBarIcon: () => null,
+            tabBarButton: (props) => (
+              <TabButton
+                {...props}
+                screen={screen}
+              />
             ),
           }}
         />
@@ -37,15 +117,12 @@ export default function BottomTabs({ screens }: any) {
 
 const styles = StyleSheet.create({
   tabBar: {
-    height: 80,
-    paddingBottom: 10,
-    paddingTop: 10,
-    borderTopWidth: 1,
-    marginBottom: 5,
-  },
-  label: {
-    fontSize: 12,
-    marginTop: -4,
-    fontWeight: "600",
+    height: Platform.OS === "ios" ? 84 : 70,
+    paddingBottom: Platform.OS === "ios" ? 24 : 10,
+    paddingTop: 8,
+    paddingHorizontal: 4,
+    borderTopWidth: 0.5,
+    elevation: 0,
+    shadowOpacity: 0,
   },
 });
