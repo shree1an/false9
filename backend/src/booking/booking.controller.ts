@@ -67,4 +67,11 @@ export class BookingController {
       body.phone,
     );
   }
+
+  // GET /booking/admin/arena/:arenaId
+  @Get('admin/arena/:arenaId')
+  @Roles(Role.ADMIN)
+  getArenaBookingsAdmin(@Param('arenaId') arenaId: string) {
+    return this.bookingService.getArenaBookingsForAdmin(Number(arenaId));
+  }
 }

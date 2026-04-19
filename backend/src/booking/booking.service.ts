@@ -123,4 +123,30 @@ export class BookingService {
       },
     });
   }
+
+  async getArenaBookingsForAdmin(arenaId: number) {
+    return prisma.booking.findMany({
+      where: {
+        slot: {
+          court: {
+            arenaId: arenaId,
+          },
+        },
+        status: BookingStatus.APPROVED,
+      },
+      include: {
+        slot: {
+          include: {
+            court: {
+              select: { courtName: true, courtId: true },
+            },
+          },
+        },
+        user: {
+          select: { userId: true, userName: true, phone: true },
+        },
+      },
+      orderBy: { bookingDate: 'desc' },
+    });
+  }
 }

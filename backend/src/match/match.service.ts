@@ -601,4 +601,183 @@ export class MatchService {
 
     return { hostedByMe, publicLobbies };
   }
+
+  /**
+   * Get matches for arena owner
+   */
+  async getArenaMatches(ownerId: number): Promise<any[]> {
+    // Get user's arena
+    const user = await prisma.user.findUnique({
+      where: { userId: ownerId },
+      include: { arena: true },
+    });
+
+    if (!user || !user.arenaId) {
+      throw new NotFoundException('Arena not found for this user');
+    }
+
+    // Get all confirmed matches for this arena's courts
+    const matches = await prisma.match.findMany({
+      where: {
+        slot: {
+          court: {
+            arenaId: user.arenaId,
+          },
+        },
+        status: MatchStatus.CONFIRMED,
+        isResultUpdated: false, // Only show matches without results
+      },
+      include: {
+        slot: {
+          include: {
+            court: true,
+          },
+        },
+        squadA: {
+          select: {
+            squadId: true,
+            squadName: true,
+            squadLogo: true,
+          },
+        },
+        squadB: {
+          select: {
+            squadId: true,
+            squadName: true,
+            squadLogo: true,
+          },
+        },
+        players: {
+          include: {
+            user: {
+              select: {
+                userId: true,
+                userName: true,
+                firstName: true,
+                lastName: true,
+              },
+            },
+          },
+        },
+      },
+      orderBy: {
+        createdAt: 'desc',
+      },
+    });
+
+    return matches.map(match => ({
+      matchId: match.matchId,
+      maxPlayers: match.maxPlayers,
+      matchType: this.getMatchType(match.maxPlayers),
+      courtName: match.slot?.court.courtName || 'TBD',
+      status: match.status,
+      isResultUpdated: match.isResultUpdated,
+      squadA: match.squadA || this.getTeamFromPlayers(match.players, Team.ALPHA),
+      squadB: match.squadB || this.getTeamFromPlayers(match.players, Team.BRAVO),
+      winnerSquadId: match.winnerSquadId,
+      scoreAlpha: match.scoreAlpha,
+      scoreBravo: match.scoreBravo,
+      createdAt: match.createdAt,
+    }));
+  }
+
+  /**
+   * Update match winner (simplified for arena owner)
+   */
+  async updateMatchWinner(
+    ownerId: number,
+    matchId: number,
+    winnerSquadId: number
+  ): Promise<MatchResponseDto> {
+    // Get match with arena validation
+    const match = await prisma.match.findUnique({
+      where: { matchId },
+      include: {
+        slot: {
+          include: {
+            court: {
+              include: {
+                arena: {
+                  include: {
+                    users: true,
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+
+    if (!match) {
+      throw new NotFoundException('Match not found');
+    }
+
+    // Validate arena owner
+    const isOwner = match.slot?.court.arena.users.some(
+      u => u.userId === ownerId && u.role === 'ARENA_OWNER'
+    );
+
+    if (!isOwner) {
+      throw new ForbiddenException('Only arena owner can update match results');
+    }
+
+    // Check if result already updated
+    if (match.isResultUpdated) {
+      throw new BadRequestException('Match result already updated');
+    }
+
+    // Determine winner team
+    let winnerTeam: Team;
+    if (match.isSquadMatch) {
+      if (match.squadAId === winnerSquadId) {
+        winnerTeam = Team.ALPHA;
+      } else if (match.squadBId === winnerSquadId) {
+        winnerTeam = Team.BRAVO;
+      } else {
+        throw new BadRequestException('Invalid winner squad ID');
+      }
+    } else {
+      // For non-squad matches, determine by winnerSquadId (could be team-based)
+      throw new BadRequestException('This match is not a squad match');
+    }
+
+    // Update match
+    await prisma.match.update({
+      where: { matchId },
+      data: {
+        winnerTeam,
+        winnerSquadId,
+        isResultUpdated: true,
+      },
+    });
+
+    return this.getMatchResponse(matchId);
+  }
+
+  /**
+   * Helper: Get match type string
+   */
+  private getMatchType(maxPlayers: number): string {
+    const playersPerTeam = maxPlayers / 2;
+    return `${playersPerTeam}V${playersPerTeam} MATCH`;
+  }
+
+  /**
+   * Helper: Get team info from players (for non-squad matches)
+   */
+  private getTeamFromPlayers(players: any[], team: Team): any {
+    const teamPlayers = players.filter(p => p.team === team);
+    if (teamPlayers.length === 0) {
+      return {
+        squadId: null,
+        squadName: team === Team.ALPHA ? 'Team Alpha' : 'Team Bravo',
+      };
+    }
+    
+    return {
+      squadId: null,
+      squadName: teamPlayers.map(p => p.user.userName).join(', '),
+    };
+  }
 }

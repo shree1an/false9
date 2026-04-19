@@ -15,6 +15,9 @@ import { CreateMatchDto } from './dto/create-match.dto.js';
 import { JoinMatchDto } from './dto/join-match.dto.js';
 import { UpdateMatchResultDto } from './dto/update-match-result.dto.js';
 import { JwtAuthGuard } from '../auth/jwt.auth-guard.js';
+import { RolesGuard } from '../auth/roles.guard.js';
+import { Roles } from '../auth/roles.decorator.js';
+import { Role } from '../../generated/prisma/enums.js';
 
 @Controller('match')
 @UseGuards(JwtAuthGuard)
@@ -76,6 +79,30 @@ export class MatchController {
     @Body() dto: UpdateMatchResultDto
   ) {
     return this.matchService.updateMatchResult(req.user.userId, matchId, dto);
+  }
+
+  /**
+   * PATCH /match/:id/winner - Update match winner (arena owner only)
+   */
+  @Patch(':id/winner')
+  @UseGuards(RolesGuard)
+  @Roles(Role.ARENA_OWNER)
+  async updateMatchWinner(
+    @Req() req: any,
+    @Param('id', ParseIntPipe) matchId: number,
+    @Body() body: { winnerSquadId: number }
+  ) {
+    return this.matchService.updateMatchWinner(req.user.userId, matchId, body.winnerSquadId);
+  }
+
+  /**
+   * GET /match/arena - Get matches for arena owner
+   */
+  @Get('arena')
+  @UseGuards(RolesGuard)
+  @Roles(Role.ARENA_OWNER)
+  async getArenaMatches(@Req() req: any) {
+    return this.matchService.getArenaMatches(req.user.userId);
   }
 
   /**

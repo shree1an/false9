@@ -26,7 +26,7 @@ class MatchWebSocketService {
     return new Promise((resolve, reject) => {
       try {
         // Use the same IP and port as the API backend
-        const baseUrl = 'http://192.168.1.2:3000';
+        const baseUrl = 'http://192.168.1.138:3000';
         
         this.socket = io(baseUrl, {
           query: {
@@ -73,17 +73,17 @@ class MatchWebSocketService {
         });
 
         this.socket.on('connect_error', (error: any) => {
-          console.error('❌ WebSocket error:', error?.message || error);
+          console.error('WebSocket error:', error?.message || error);
         });
 
         this.socket.on('disconnect', (reason: string) => {
           if (reason !== 'io client namespace disconnect') {
-            console.warn('⚠️ WebSocket disconnected:', reason);
+            console.warn('WebSocket disconnected:', reason);
           }
         });
 
         this.socket.on('error', (error: any) => {
-          console.error('❌ WebSocket error event:', error?.message || error);
+          console.error('WebSocket error event:', error?.message || error);
         });
       } catch (error) {
         const errorMsg = error instanceof Error ? error.message : String(error);

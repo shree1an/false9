@@ -55,6 +55,27 @@ export interface Match {
   updatedAt: string;
 }
 
+export interface Squad {
+  squadId: number;
+  squadName: string;
+  squadLogo?: string | null;
+}
+
+export interface ArenaMatch {
+  matchId: number;
+  maxPlayers: number;
+  matchType: string;
+  courtName: string;
+  status: MatchStatus;
+  isResultUpdated: boolean;
+  squadA: Squad | null;
+  squadB: Squad | null;
+  winnerSquadId: number | null;
+  scoreAlpha: number | null;
+  scoreBravo: number | null;
+  createdAt: string;
+}
+
 export interface SeparatedMatches {
   hostedByMe: Match[];
   publicLobbies: Match[];
@@ -147,6 +168,27 @@ class MatchAPI {
     payload: UpdateMatchResultPayload
   ): Promise<Match> {
     const response = await api.patch(`/match/${matchId}/result`, payload);
+    return response.data;
+  }
+
+  /**
+   * Get matches for arena owner (pending results)
+   * @returns Arena matches that need result updates
+   */
+  async getArenaMatches(): Promise<ArenaMatch[]> {
+    const response = await api.get('/match/arena');
+    return response.data;
+  }
+
+  /**
+   * Update match winner (arena owner only)
+   * @param matchId - Match ID
+   * @param winnerSquadId - ID of the winning squad
+   */
+  async updateMatchWinner(matchId: number, winnerSquadId: number): Promise<Match> {
+    const response = await api.patch(`/match/${matchId}/winner`, { 
+      winnerSquadId 
+    });
     return response.data;
   }
 }

@@ -64,16 +64,22 @@ enum Position {
 }
 
 model Arena {
-  arenaId     Int     @id @default(autoincrement())
-  arenaName   String
-  location    String
-  address     String
-  latitude    Float?
-  longitude   Float?
-  description String?
-  rating      Float?
-  isVerified  Boolean @default(false)
-  arenaPhone  Int?
+  arenaId          Int     @id @default(autoincrement())
+  arenaName        String
+  location         String
+  address          String
+  email            String?
+  arenaPhone       String?
+  latitude         Float?
+  longitude        Float?
+  description      String?
+  rating           Float?
+  bannerImage      String?
+  isVerified       Boolean @default(false)
+  basePricing      Float?
+  peakPricing      Float?
+  isPeakPricingActive Boolean @default(false)
+  cancellationRule String? @default("flexible")
 
   users  User[]
   courts Court[]

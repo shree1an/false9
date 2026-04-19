@@ -1,79 +1,80 @@
-import React from "react";
-import { View, Text, Button, StyleSheet, ImageBackground } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
+import React, { useEffect, useState } from "react";
+import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { router } from "expo-router";
+import HomeHeader from "@/components/home/HomeHeader";
+import { Colors, Fonts } from "@/constants/theme";
 
-export default function Profile({ navigation }: any) {
+const C = Colors.dark;
+
+export default function Profile() {
+  const [user, setUser] = useState<{ email?: string; userName?: string; role?: string } | null>(null);
+
+  useEffect(() => {
+    AsyncStorage.getItem("user")
+      .then((raw) => raw && setUser(JSON.parse(raw)))
+      .catch(console.error);
+  }, []);
+
   const logout = async () => {
-    try {
-        await AsyncStorage.removeItem("token");
-        await AsyncStorage.removeItem("user");
-        router.replace("/(auth)/login");
-    } catch (err) {
-      console.error("Failed to logout:", err);
-    }
+    await AsyncStorage.multiRemove(["token", "user"]);
+    router.replace("/(auth)/login");
   };
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Admin Profile</Text>
-
-      <View style={styles.card}>
-        <Text style={styles.label}>Email:</Text>
-        <Text style={styles.value}>admin@false9.com</Text>
-
-        <Text style={styles.label}>Role:</Text>
-        <Text style={styles.value}>SUPER_ADMIN</Text>
-
-        <View style={styles.buttonContainer}>
-          <Button title="Logout" color="#42cc62" onPress={logout} />
+    <View style={styles.screen}>
+      <HomeHeader />
+      <View style={styles.content}>
+        <View style={styles.avatar}>
+          <Text style={styles.avatarText}>
+            {user?.userName?.[0]?.toUpperCase() ?? "A"}
+          </Text>
         </View>
+
+        <Text style={styles.name}>{user?.userName ?? "Admin"}</Text>
+        <Text style={styles.role}>{user?.role ?? "ADMIN"}</Text>
+
+        <View style={styles.card}>
+          <Row label="Email" value={user?.email ?? "—"} />
+          <Row label="Role" value={user?.role ?? "ADMIN"} />
+        </View>
+
+        <TouchableOpacity style={styles.logoutBtn} onPress={logout}>
+          <Text style={styles.logoutText}>Logout</Text>
+        </TouchableOpacity>
       </View>
     </View>
   );
 }
 
+function Row({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={rowStyles.container}>
+      <Text style={rowStyles.label}>{label}</Text>
+      <Text style={rowStyles.value}>{value}</Text>
+    </View>
+  );
+}
+
+const rowStyles = StyleSheet.create({
+  container: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 12, borderBottomWidth: 1, borderColor: Colors.dark.border },
+  label: { fontSize: 14, fontFamily: Fonts.medium, color: Colors.dark.textMuted },
+  value: { fontSize: 14, fontFamily: Fonts.semibold, color: Colors.dark.text },
+});
+
 const styles = StyleSheet.create({
-  bg: {
-    flex: 1,
+  screen: { flex: 1},
+  content: { padding: 24, alignItems: "center" },
+  avatar: {
+    width: 72, height: 72, borderRadius: 36,
+    backgroundColor: C.primary,
+    alignItems: "center", justifyContent: "center",
+    marginBottom: 12,
   },
-  overlay: {
-    flex: 1,
-    padding: 20,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  container: {
-    width: "100%",
-    alignItems: "center",
-  },
-  title: {
-    fontSize: 28,
-    fontWeight: "700",
-    color: "#fff",
-    marginBottom: 20,
-  },
-  card: {
-    width: "100%",
-    backgroundColor: "rgba(255,255,255,0.05)",
-    borderRadius: 16,
-    padding: 20,
-    alignItems: "center",
-  },
-  label: {
-    fontSize: 14,
-    color: "#ccc",
-    marginTop: 10,
-  },
-  value: {
-    fontSize: 18,
-    fontWeight: "600",
-    color: "#fff",
-    marginBottom: 6,
-  },
-  buttonContainer: {
-    marginTop: 20,
-    width: "60%",
-  },
+  avatarText: { fontSize: 28, fontFamily: Fonts.bold, color: C.liveText },
+  name: { fontSize: 22, fontFamily: Fonts.bold, color: C.text, marginBottom: 4 },
+  role: { fontSize: 13, fontFamily: Fonts.medium, color: C.primary, marginBottom: 24, textTransform: "uppercase", letterSpacing: 1 },
+  card: { width: "100%", backgroundColor: C.card, borderRadius: 16, padding: 16, borderWidth: 1, borderColor: C.border, marginBottom: 24 },
+  logoutBtn: { backgroundColor: "#434343", borderRadius: 12, paddingHorizontal: 100, paddingVertical: 14 },
+  logoutText: { fontSize: 15, fontFamily: Fonts.bold, color: "#fff" },
 });

@@ -9,11 +9,14 @@ import { UserModule } from './user/user.module.js';
 import { SquadModule } from './squad/squad.module.js';
 import { BookingModule } from './booking/booking.module.js';
 import { MatchModule } from './match/match.module.js';
+import { AdminSeed } from './seeds/admin.seed.js';
+import { AdminModule } from './admin/admin.module.js';
 
 @Module({
   imports: [
     AuthModule,
     ArenaModule,
+    AdminModule,
     CourtModule,
     SlotModule,
     UserModule,
@@ -22,6 +25,6 @@ import { MatchModule } from './match/match.module.js';
     MatchModule
   ],
   controllers: [AppController],
-  providers: [AppService],
+  providers: [AppService, AdminSeed],
 })
 export class AppModule {}

@@ -14,8 +14,8 @@ export class RegisterArenaDto {
   @IsNotEmpty()
   address!: string;
 
-  @IsNumber()
-  arenaPhone!: number;
+  @IsString()
+  arenaPhone!: string;
 
   @IsOptional()
   @IsNumber()

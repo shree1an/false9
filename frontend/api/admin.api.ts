@@ -16,3 +16,8 @@ export const verifyArena = async (arenaId: number) => {
   const res = await api.patch(`/admin/arena/${arenaId}/verify`);
   return res.data;
 };
+
+export const getArenaBookingsAdmin = async (arenaId: number) => {
+  const res = await api.get(`/booking/admin/arena/${arenaId}`);
+  return res.data;
+};
