@@ -1,14 +1,13 @@
 import React from "react";
 import { View, Text, StyleSheet } from "react-native";
-import { Colors, Fonts } from "@/constants/theme";
-
-const C = Colors.dark;
+import { useThemeColors } from "@/hooks/use-theme-color";
 
 export function SectionHeader({ title }: { title: string }) {
+  const C = useThemeColors();
   return (
     <View style={styles.container}>
-      <View style={styles.accent} />
-      <Text style={styles.title}>{title}</Text>
+      <View style={[styles.accent, { backgroundColor: C.primary }]} />
+      <Text style={[styles.title, { color: C.text }]}>{title}</Text>
     </View>
   );
 }
@@ -24,13 +23,10 @@ const styles = StyleSheet.create({
     width: 4,
     height: 20,
     borderRadius: 2,
-    backgroundColor: C.primary,
     marginRight: 10,
   },
   title: {
     fontSize: 18,
-    fontFamily: Fonts.bold,
-    color: C.text,
     textTransform: "uppercase",
     letterSpacing: 1,
   },

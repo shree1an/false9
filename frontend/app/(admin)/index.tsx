@@ -10,22 +10,22 @@ import { StatCard } from "@/components/admin/StatCard";
 import { SectionHeader } from "@/components/admin/SectionHeader";
 import { ListCard } from "@/components/admin/ListCard";
 import HomeHeader from "@/components/home/HomeHeader";
-import { Colors, Fonts } from "@/constants/theme";
-
-const C = Colors.dark;
+import { Fonts } from "@/constants/theme";
+import { useThemeColors } from "@/hooks/use-theme-color";
 
 type InsightRow = { label: string; value: string | number; accent?: boolean };
 
 function InsightTable({ rows }: { rows: InsightRow[] }) {
+  const C = useThemeColors();
   return (
-    <View style={insightStyles.table}>
+    <View style={[  insightStyles.table, { backgroundColor: C.card, borderColor: C.border }]}>
       {rows.map((row, i) => (
         <View
           key={i}
-          style={[insightStyles.row, i < rows.length - 1 && insightStyles.rowBorder]}
+          style={[insightStyles.row, i < rows.length - 1 && insightStyles.rowBorder, { borderBottomColor: C.border }]}
         >
-          <Text style={insightStyles.label}>{row.label}</Text>
-          <Text style={[insightStyles.value, row.accent && { color: C.primary }]}>
+          <Text style={[insightStyles.label, , {color: C.textMuted}]}>{row.label}</Text>
+          <Text style={[insightStyles.value, row.accent && { color: C.text }]}>
             {row.value}
           </Text>
         </View>
@@ -36,10 +36,8 @@ function InsightTable({ rows }: { rows: InsightRow[] }) {
 
 const insightStyles = StyleSheet.create({
   table: {
-    backgroundColor: C.card,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: C.border,
     overflow: "hidden",
     marginBottom: 20,
   },
@@ -50,12 +48,14 @@ const insightStyles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 13,
   },
-  rowBorder: { borderBottomWidth: 1, borderBottomColor: C.border },
-  label: { fontSize: 14, fontFamily: Fonts.sans, color: C.textMuted },
-  value: { fontSize: 14, fontFamily: Fonts.semibold, color: C.text },
+  rowBorder: { borderBottomWidth: 1 },
+  label: { fontSize: 14, fontFamily: Fonts.sans },
+  value: { fontSize: 14, fontFamily: Fonts.semibold},
 });
 
 export default function HomeDashboard() {
+
+  const C = useThemeColors();
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [data, setData] = useState({
@@ -126,7 +126,7 @@ export default function HomeDashboard() {
     return (
       <View style={[styles.screen, { justifyContent: "center", alignItems: "center" }]}>
         <HomeHeader />
-        <ActivityIndicator color={C.primary} size="large" />
+        <ActivityIndicator size="large" />
       </View>
     );
   }
@@ -180,7 +180,7 @@ export default function HomeDashboard() {
         {/* Pending arenas quick list */}
         {pendingArenaList.length > 0 && (
           <>
-            <Text style={styles.subLabel}>Awaiting verification</Text>
+            <Text style={[styles.subLabel, { color: C.textMuted }]}>Awaiting verification</Text>
             {pendingArenaList.map((a) => (
               <ListCard
                 key={a.arenaId}
@@ -204,22 +204,6 @@ export default function HomeDashboard() {
             { label: "Private lobbies", value: privateMatches },
           ]}
         />
-
-        {/* Recent matches */}
-        {recentMatches.length > 0 && (
-          <>
-            <Text style={styles.subLabel}>Recent matches</Text>
-            {recentMatches.map((m) => (
-              <ListCard
-                key={m.matchId}
-                title={`Match #${m.matchId} · ${m.isSquadMatch ? "Squad" : "Open"}`}
-                subtitle={`${m.currentPlayers}/${m.maxPlayers} players · Host: ${m.hostName ?? m.hostId}`}
-                badge={m.status}
-                badgeColor={MATCH_STATUS_COLOR[m.status]}
-              />
-            ))}
-          </>
-        )}
 
         {/* ── Top squad ── */}
         {topSquad && (
@@ -249,7 +233,7 @@ const styles = StyleSheet.create({
   subLabel: {
     fontSize: 12,
     fontFamily: Fonts.medium,
-    color: C.textMuted,
+    
     textTransform: "uppercase",
     letterSpacing: 0.8,
     marginBottom: 10,

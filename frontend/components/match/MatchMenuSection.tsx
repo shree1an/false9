@@ -234,7 +234,6 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   lobbyImageContainer: {
-    backgroundColor: "#2a2a2a",
     flex: 1,
     padding: 20,
   },

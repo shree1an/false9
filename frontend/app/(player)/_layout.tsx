@@ -6,7 +6,7 @@ export default function PlayerLayout() {
       screens={[
         { name: "index", title: "Home", icon: "home-outline" },
         { name: "courts", title: "Courts", icon: "football-outline" },
-        { name: "match", title: "Match", icon: "chatbubble-outline" },
+        { name: "match", title: "Match", icon: "trophy-outline" },
         { name: "squad", title: "Squad", icon: "people-outline" },
         { name: "profile", title: "Profile", icon: "person-circle-outline" },
       ]}

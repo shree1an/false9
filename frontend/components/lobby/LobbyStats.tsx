@@ -16,7 +16,7 @@ export default function LobbyStats({ onlineCount, queueCount, averageWait }: Pro
     <View style={[styles.container, { backgroundColor: C.card, borderColor: C.border }]}>
       <View style={styles.stat}>
         <Text style={[styles.label, { color: C.textMuted }]}>ONLINE</Text>
-        <Text style={[styles.value, { color: "#D4FF00" }]}>
+        <Text style={[styles.value, { color: C.text }]}>
           {onlineCount.toLocaleString()}
         </Text>
       </View>
@@ -25,7 +25,7 @@ export default function LobbyStats({ onlineCount, queueCount, averageWait }: Pro
 
       <View style={styles.stat}>
         <Text style={[styles.label, { color: C.textMuted }]}>IN QUEUE</Text>
-        <Text style={[styles.value, { color: "#D4FF00" }]}>
+        <Text style={[styles.value, { color: C.text }]}>
           {queueCount.toLocaleString()}
         </Text>
       </View>
@@ -34,7 +34,7 @@ export default function LobbyStats({ onlineCount, queueCount, averageWait }: Pro
 
       <View style={styles.stat}>
         <Text style={[styles.label, { color: C.textMuted }]}>AVERAGE WAIT</Text>
-        <Text style={[styles.value, { color: "#D4FF00" }]}>{averageWait}</Text>
+        <Text style={[styles.value, { color: C.text }]}>{averageWait}</Text>
       </View>
     </View>
   );

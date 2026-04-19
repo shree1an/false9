@@ -1,15 +1,21 @@
 import React from "react";
-import { View, Image, Text, TouchableOpacity, StyleSheet } from "react-native";
+import { View, Image, Text, TouchableOpacity, StyleSheet, useColorScheme } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useThemeColors } from "@/hooks/use-theme-color";
 
 export default function HomeHeader() {
   const C = useThemeColors();
+  const scheme = useColorScheme();
+  const isDark = scheme === "dark";
+
+  const logo = isDark
+    ? require("../../assets/images/logo-light.png")
+    : require("../../assets/images/logo.png");
+
 
   return (
     <View style={styles.header}>
-      <Image
-        source={require("../../assets/images/logo.png")}
+      <Image source={logo}
         style={{ width: 110, height: 20, resizeMode: "contain" }}
       />
       <View style={styles.headerRight}>

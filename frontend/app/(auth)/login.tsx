@@ -11,9 +11,11 @@ import SwitchLink from "../../components/auth/SwitchLink";
 import PrimaryButton from "../../components/auth/PrimaryButton";
 import AuthInput from "../../components/auth/AuthInput";
 import AuthHeader from "../../components/auth/AuthHeader";
+import { useThemeColors } from "@/hooks/use-theme-color";
 
 export default function LoginScreen() {
 
+  const C = useThemeColors();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -67,7 +69,6 @@ export default function LoginScreen() {
         <AuthInput label="Email Address:" placeholder="Email Address" value={email} onChangeText={setEmail} keyboardType="email-address" />
         <AuthInput label="Password:" placeholder="Password" value={password} onChangeText={setPassword} secureTextEntry />
         <PrimaryButton label={loading ? "Logging in..." : "Continue with Email"} onPress={handleLogin} disabled={loading} />
-        <PrimaryButton label="Continue with Google" onPress={() => {}} variant="outline" />
         <SwitchLink label="Don't have an account? Sign Up" onPress={() => router.push("/(auth)/register")} />
       </AuthCard>
     </View>

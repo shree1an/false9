@@ -3,11 +3,23 @@ import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { router } from "expo-router";
 import HomeHeader from "@/components/home/HomeHeader";
-import { Colors, Fonts } from "@/constants/theme";
+import { Fonts } from "@/constants/theme";
+import { useThemeColors } from "@/hooks/use-theme-color";
 
-const C = Colors.dark;
+// ── Row ───────────────────────────────────────────────────────────
+function Row({ label, value }: { label: string; value: string }) {
+  const C = useThemeColors();
+  return (
+    <View style={[staticStyles.rowContainer, { borderColor: C.border }]}>
+      <Text style={[staticStyles.rowLabel, { color: C.textMuted }]}>{label}</Text>
+      <Text style={[staticStyles.rowValue, { color: C.text }]}>{value}</Text>
+    </View>
+  );
+}
 
+// ── Profile ───────────────────────────────────────────────────────
 export default function Profile() {
+  const C = useThemeColors();
   const [user, setUser] = useState<{ email?: string; userName?: string; role?: string } | null>(null);
 
   useEffect(() => {
@@ -22,59 +34,57 @@ export default function Profile() {
   };
 
   return (
-    <View style={styles.screen}>
+    <View style={[staticStyles.screen]}>
       <HomeHeader />
-      <View style={styles.content}>
-        <View style={styles.avatar}>
-          <Text style={styles.avatarText}>
+      <View style={staticStyles.content}>
+
+        <View style={[staticStyles.avatar, { backgroundColor: C.primary }]}>
+          <Text style={[staticStyles.avatarText, { color: C.liveText }]}>
             {user?.userName?.[0]?.toUpperCase() ?? "A"}
           </Text>
         </View>
 
-        <Text style={styles.name}>{user?.userName ?? "Admin"}</Text>
-        <Text style={styles.role}>{user?.role ?? "ADMIN"}</Text>
+        <Text style={[staticStyles.name, { color: C.text }]}>
+          {user?.userName ?? "Admin"}
+        </Text>
+        <Text style={[staticStyles.role, { color: C.primary }]}>
+          {user?.role ?? "ADMIN"}
+        </Text>
 
-        <View style={styles.card}>
+        <View style={[staticStyles.card, { backgroundColor: C.card, borderColor: C.border }]}>
           <Row label="Email" value={user?.email ?? "—"} />
-          <Row label="Role" value={user?.role ?? "ADMIN"} />
+          <Row label="Role"  value={user?.role  ?? "ADMIN"} />
         </View>
 
-        <TouchableOpacity style={styles.logoutBtn} onPress={logout}>
-          <Text style={styles.logoutText}>Logout</Text>
+        <TouchableOpacity
+          style={[staticStyles.logoutBtn, { backgroundColor: "#ef4444" }]}
+          onPress={logout}
+        >
+          <Text style={staticStyles.logoutText}>Logout</Text>
         </TouchableOpacity>
+
       </View>
     </View>
   );
 }
 
-function Row({ label, value }: { label: string; value: string }) {
-  return (
-    <View style={rowStyles.container}>
-      <Text style={rowStyles.label}>{label}</Text>
-      <Text style={rowStyles.value}>{value}</Text>
-    </View>
-  );
-}
+// ── Static styles (no colors) ─────────────────────────────────────
+const staticStyles = StyleSheet.create({
+  screen:      { flex: 1 },
+  content:     { padding: 24, alignItems: "center" },
 
-const rowStyles = StyleSheet.create({
-  container: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 12, borderBottomWidth: 1, borderColor: Colors.dark.border },
-  label: { fontSize: 14, fontFamily: Fonts.medium, color: Colors.dark.textMuted },
-  value: { fontSize: 14, fontFamily: Fonts.semibold, color: Colors.dark.text },
-});
+  avatar:      { width: 72, height: 72, borderRadius: 36, alignItems: "center", justifyContent: "center", marginBottom: 12 },
+  avatarText:  { fontSize: 28, fontFamily: Fonts.bold },
 
-const styles = StyleSheet.create({
-  screen: { flex: 1},
-  content: { padding: 24, alignItems: "center" },
-  avatar: {
-    width: 72, height: 72, borderRadius: 36,
-    backgroundColor: C.primary,
-    alignItems: "center", justifyContent: "center",
-    marginBottom: 12,
-  },
-  avatarText: { fontSize: 28, fontFamily: Fonts.bold, color: C.liveText },
-  name: { fontSize: 22, fontFamily: Fonts.bold, color: C.text, marginBottom: 4 },
-  role: { fontSize: 13, fontFamily: Fonts.medium, color: C.primary, marginBottom: 24, textTransform: "uppercase", letterSpacing: 1 },
-  card: { width: "100%", backgroundColor: C.card, borderRadius: 16, padding: 16, borderWidth: 1, borderColor: C.border, marginBottom: 24 },
-  logoutBtn: { backgroundColor: "#434343", borderRadius: 12, paddingHorizontal: 100, paddingVertical: 14 },
-  logoutText: { fontSize: 15, fontFamily: Fonts.bold, color: "#fff" },
+  name:        { fontSize: 22, fontFamily: Fonts.bold, marginBottom: 4 },
+  role:        { fontSize: 13, fontFamily: Fonts.medium, marginBottom: 24, textTransform: "uppercase", letterSpacing: 1 },
+
+  card:        { width: "100%", borderRadius: 16, padding: 16, borderWidth: 1, marginBottom: 24 },
+
+  logoutBtn:   { borderRadius: 12, paddingHorizontal: 100, paddingVertical: 14 },
+  logoutText:  { fontSize: 15, fontFamily: Fonts.bold, color: "#fff" },
+
+  rowContainer:{ flexDirection: "row", justifyContent: "space-between", paddingVertical: 12, borderBottomWidth: 1 },
+  rowLabel:    { fontSize: 14, fontFamily: Fonts.medium },
+  rowValue:    { fontSize: 14, fontFamily: Fonts.semibold },
 });

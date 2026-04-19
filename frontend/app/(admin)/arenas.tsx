@@ -8,13 +8,12 @@ import { getAllArenas, verifyArena, getArenaBookingsAdmin } from "../../api/admi
 import { getAllCourtsByArena } from "../../api/court.api";
 import { SectionHeader } from "@/components/admin/SectionHeader";
 import HomeHeader from "@/components/home/HomeHeader";
-import { Colors, Fonts } from "@/constants/theme";
+import { Fonts } from "@/constants/theme";
+import { useThemeColors } from "@/hooks/use-theme-color";
 
 if (Platform.OS === "android") {
   UIManager.setLayoutAnimationEnabledExperimental?.(true);
 }
-
-const C = Colors.dark;
 
 type Arena = {
   arenaId: number;
@@ -38,70 +37,49 @@ type SlotRevenue = {
   loading: boolean;
 };
 
-  // ── Revenue calculator ────────────────────────────────────────────
-  // Fetches only APPROVED bookings within the last 30 days
-  // and sums the slot price for each one
-  async function calcMonthlyRevenue(arenaId: number): Promise<Omit<SlotRevenue, "loading">> {
-    const [bookings, courts] = await Promise.all([
-      getArenaBookingsAdmin(arenaId),
-      getAllCourtsByArena(arenaId).then((r) => r.data),
-    ]);
+// ── Revenue calculator ────────────────────────────────────────────
+async function calcMonthlyRevenue(arenaId: number): Promise<Omit<SlotRevenue, "loading">> {
+  const [bookings, courts] = await Promise.all([
+    getArenaBookingsAdmin(arenaId),
+    getAllCourtsByArena(arenaId).then((r) => r.data),
+  ]);
 
-    const now = new Date();
-    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
-    const monthEnd   = new Date(now.getFullYear(), now.getMonth() + 1, 0); // last day of month
+  const now        = new Date();
+  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+  const monthEnd   = new Date(now.getFullYear(), now.getMonth() + 1, 0);
 
-    const thisMonth = bookings.filter((b: any) => {
-      const date = new Date(b.bookingDate);
-      return date >= monthStart && date <= monthEnd;
-    });
+  const thisMonth = bookings.filter((b: any) => {
+    const date = new Date(b.bookingDate);
+    return date >= monthStart && date <= monthEnd;
+  });
 
-    const monthlyRevenue = thisMonth.reduce((sum: number, b: any) => {
-      const price = b.slot?.price ?? b.price ?? 0;
-      return sum + price;
-    }, 0);
+  const monthlyRevenue = thisMonth.reduce((sum: number, b: any) => {
+    return sum + (b.slot?.price ?? b.price ?? 0);
+  }, 0);
 
-    // At the top of calcMonthlyRevenue, return the month label too
-    const monthLabel = now.toLocaleString("default", { month: "long", year: "numeric" });
-
-    return {
-      courtCount:       courts.length,
-      approvedBookings: thisMonth.length,
-      monthlyRevenue,
-      monthLabel,                          // ← add this
-    };
-  }
+  return {
+    courtCount:       courts.length,
+    approvedBookings: thisMonth.length,
+    monthlyRevenue,
+    monthLabel: now.toLocaleString("default", { month: "long", year: "numeric" }),
+  };
+}
 
 // ── Detail row ────────────────────────────────────────────────────
-function DetailRow({
-  label, value, valueColor,
-}: {
+function DetailRow({ label, value, valueColor }: {
   label: string; value: string; valueColor?: string;
 }) {
+  const C = useThemeColors();
   return (
-    <View style={detailStyles.row}>
-      <Text style={detailStyles.label}>{label}</Text>
-      <Text style={[detailStyles.value, valueColor ? { color: valueColor } : {}]}>
-        {value}
-      </Text>
+    <View style={staticStyles.detailRow}>
+      <Text style={[staticStyles.detailLabel, { color: C.textMuted }]}>{label}</Text>
+      <Text style={[staticStyles.detailValue, { color: valueColor ?? C.text }]}>{value}</Text>
     </View>
   );
 }
 
-const detailStyles = StyleSheet.create({
-  row: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    paddingVertical: 6,
-  },
-  label: { fontSize: 13, fontFamily: Fonts.sans,     color: C.textMuted },
-  value: { fontSize: 13, fontFamily: Fonts.semibold, color: C.text },
-});
-
 // ── Arena card ────────────────────────────────────────────────────
-function ArenaCard({
-  arena, expanded, verifying, revenue, onPress, onVerify,
-}: {
+function ArenaCard({ arena, expanded, verifying, revenue, onPress, onVerify }: {
   arena: Arena;
   expanded: boolean;
   verifying: boolean;
@@ -109,43 +87,54 @@ function ArenaCard({
   onPress: () => void;
   onVerify: () => void;
 }) {
+  const C           = useThemeColors();
   const initials    = arena.arenaName.slice(0, 2).toUpperCase();
   const statusColor = arena.isVerified ? C.slotGreen : "#f59e0b";
 
   return (
     <TouchableOpacity
-      style={[cardStyles.card, expanded && cardStyles.cardExpanded]}
+      style={[
+        staticStyles.card,
+        { backgroundColor: C.card, borderColor: C.border },
+        expanded && { borderColor: C.primaryDim + "66" },
+      ]}
       onPress={onPress}
       activeOpacity={0.85}
     >
       {/* ── Main row ── */}
-      <View style={cardStyles.row}>
-        <View style={[cardStyles.avatar, { backgroundColor: statusColor + "22" }]}>
-          <Text style={[cardStyles.avatarText, { color: statusColor }]}>{initials}</Text>
+      <View style={staticStyles.row}>
+        <View style={[staticStyles.avatar, { backgroundColor: statusColor + "22" }]}>
+          <Text style={[staticStyles.avatarText, { color: statusColor }]}>{initials}</Text>
         </View>
 
         <View style={{ flex: 1 }}>
-          <View style={cardStyles.nameRow}>
-            <Text style={cardStyles.name} numberOfLines={1}>{arena.arenaName}</Text>
-            <View style={[cardStyles.badge, { backgroundColor: statusColor + "22" }]}>
-              <Text style={[cardStyles.badgeText, { color: statusColor }]}>
+          <View style={staticStyles.nameRow}>
+            <Text style={[staticStyles.name, { color: C.text }]} numberOfLines={1}>
+              {arena.arenaName}
+            </Text>
+            <View style={[staticStyles.badge, { backgroundColor: statusColor + "22" }]}>
+              <Text style={[staticStyles.badgeText, { color: statusColor }]}>
                 {arena.isVerified ? "Verified" : "Pending"}
               </Text>
             </View>
           </View>
-          <Text style={cardStyles.sub} numberOfLines={1}>{arena.location}</Text>
+          <Text style={[staticStyles.sub, { color: C.textMuted }]} numberOfLines={1}>
+            {arena.location}
+          </Text>
         </View>
 
-        <Text style={[cardStyles.chevron, expanded && cardStyles.chevronUp]}>›</Text>
+        <Text style={[staticStyles.chevron, { color: C.textMuted }, expanded && { transform: [{ rotate: "-90deg" }], color: C.primary }]}>
+          ›
+        </Text>
       </View>
 
       {/* ── Expanded detail ── */}
       {expanded && (
-        <View style={cardStyles.detail}>
-          <View style={cardStyles.divider} />
+        <View style={staticStyles.detail}>
+          <View style={[staticStyles.divider, { backgroundColor: C.border }]} />
 
-          <DetailRow label="Arena ID"  value={`#${arena.arenaId}`} />
-          <DetailRow label="Address"   value={arena.address ?? "—"} />
+          <DetailRow label="Arena ID" value={`#${arena.arenaId}`} />
+          <DetailRow label="Address"  value={arena.address ?? "—"} />
           <DetailRow
             label="Rating"
             value={arena.rating ? `${arena.rating} / 5` : "No ratings yet"}
@@ -162,54 +151,49 @@ function ArenaCard({
               valueColor="#f59e0b"
             />
           )}
-          <DetailRow
-            label="Cancellation"
-            value={arena.cancellationRule ?? "flexible"}
-          />
+          <DetailRow label="Cancellation" value={arena.cancellationRule ?? "flexible"} />
 
           {/* ── Revenue section ── */}
-          <View style={cardStyles.revenueDivider} />
-          <Text style={cardStyles.revenueHeader}>This Month</Text>
+          <View style={[staticStyles.revenueDivider, { backgroundColor: C.primary + "33" }]} />
+          <Text style={[staticStyles.revenueHeader, { color: C.primary }]}>
+            {revenue?.monthLabel ?? "This Month"}
+          </Text>
 
           {revenue?.loading ? (
             <ActivityIndicator color={C.primary} size="small" style={{ marginVertical: 12 }} />
           ) : revenue ? (
             <>
+              <DetailRow label="Courts"             value={`${revenue.courtCount}`} />
+              <DetailRow label="Approved bookings"  value={`${revenue.approvedBookings}`} />
               <DetailRow
-                label="Courts"
-                value={`${revenue.courtCount}`}
-              />
-              <DetailRow
-                label="Approved bookings"
-                value={`${revenue.approvedBookings}`}
-              />
-              <DetailRow
-                label="Revenue (30 days)"
-                value={
-                  revenue.monthlyRevenue > 0
-                    ? `Rs. ${revenue.monthlyRevenue.toLocaleString()}`
-                    : "Rs. 0"
-                }
+                label="Monthly revenue"
+                value={revenue.monthlyRevenue > 0 ? `Rs. ${revenue.monthlyRevenue.toLocaleString()}` : "Rs. 0"}
                 valueColor={revenue.monthlyRevenue > 0 ? C.primary : C.textMuted}
               />
               {revenue.approvedBookings === 0 && (
-                <Text style={cardStyles.revenueNote}>
-                  No approved bookings in the last 30 days.
+                <Text style={[staticStyles.revenueNote, { color: C.textMuted }]}>
+                  No approved bookings this month.
                 </Text>
               )}
             </>
           ) : (
-            <Text style={cardStyles.revenueNote}>Could not load revenue data.</Text>
+            <Text style={[staticStyles.revenueNote, { color: C.textMuted }]}>
+              Could not load revenue data.
+            </Text>
           )}
 
           {/* ── Verify button ── */}
           {!arena.isVerified && (
             <TouchableOpacity
-              style={[cardStyles.verifyBtn, verifying && cardStyles.verifyBtnDisabled]}
+              style={[
+                staticStyles.verifyBtn,
+                { backgroundColor: C.primary },
+                verifying && staticStyles.verifyBtnDisabled,
+              ]}
               onPress={(e) => { e.stopPropagation?.(); onVerify(); }}
               disabled={verifying}
             >
-              <Text style={cardStyles.verifyText}>
+              <Text style={[staticStyles.verifyText, { color: C.liveText }]}>
                 {verifying ? "Verifying…" : "Verify Arena"}
               </Text>
             </TouchableOpacity>
@@ -220,57 +204,10 @@ function ArenaCard({
   );
 }
 
-const cardStyles = StyleSheet.create({
-  card: {
-    backgroundColor: C.card,
-    borderRadius: 14,
-    padding: 14,
-    marginBottom: 10,
-    borderWidth: 1,
-    borderColor: C.border,
-  },
-  cardExpanded:    { borderColor: C.primaryDim + "66" },
-  row:             { flexDirection: "row", alignItems: "center", gap: 12 },
-  avatar:          { width: 42, height: 42, borderRadius: 21, alignItems: "center", justifyContent: "center" },
-  avatarText:      { fontSize: 15, fontFamily: Fonts.bold },
-  nameRow:         { flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 2 },
-  name:            { fontSize: 15, fontFamily: Fonts.semibold, color: C.text, flexShrink: 1 },
-  sub:             { fontSize: 12, fontFamily: Fonts.sans, color: C.textMuted },
-  badge:           { borderRadius: 6, paddingHorizontal: 7, paddingVertical: 2 },
-  badgeText:       { fontSize: 10, fontFamily: Fonts.bold, textTransform: "uppercase", letterSpacing: 0.5 },
-  chevron:         { fontSize: 20, color: C.textMuted, transform: [{ rotate: "90deg" }], marginLeft: 4 },
-  chevronUp:       { transform: [{ rotate: "-90deg" }], color: C.primary },
-  detail:          { marginTop: 10 },
-  divider:         { height: 1, backgroundColor: C.border, marginBottom: 10 },
-  revenueDivider:  { height: 1, backgroundColor: C.primary + "33", marginVertical: 10 },
-  revenueHeader:   {
-    fontSize: 11,
-    fontFamily: Fonts.bold,
-    color: C.primary,
-    textTransform: "uppercase",
-    letterSpacing: 1,
-    marginBottom: 4,
-  },
-  revenueNote: {
-    fontSize: 11,
-    fontFamily: Fonts.sans,
-    color: C.textMuted,
-    marginTop: 6,
-    fontStyle: "italic",
-  },
-  verifyBtn: {
-    marginTop: 14,
-    backgroundColor: C.primary,
-    borderRadius: 10,
-    paddingVertical: 11,
-    alignItems: "center",
-  },
-  verifyBtnDisabled: { opacity: 0.5 },
-  verifyText:        { fontSize: 14, fontFamily: Fonts.bold, color: C.liveText },
-});
-
 // ── Main screen ───────────────────────────────────────────────────
 export default function Arenas() {
+  const C = useThemeColors();
+
   const [arenas, setArenas]         = useState<Arena[]>([]);
   const [loading, setLoading]       = useState(true);
   const [verifying, setVerifying]   = useState<number | null>(null);
@@ -281,9 +218,7 @@ export default function Arenas() {
   const loadArenas = () =>
     getAllArenas()
       .then((data) =>
-        setArenas(
-          data.sort((a: Arena, b: Arena) => Number(a.isVerified) - Number(b.isVerified))
-        )
+        setArenas(data.sort((a: Arena, b: Arena) => Number(a.isVerified) - Number(b.isVerified)))
       )
       .catch(console.error)
       .finally(() => setLoading(false));
@@ -295,23 +230,21 @@ export default function Arenas() {
     const isOpening = expandedId !== arenaId;
     setExpandedId(isOpening ? arenaId : null);
 
-    // Only fetch revenue once per arena per session
     if (isOpening && !revenues[arenaId]) {
       setRevenues((prev) => ({
         ...prev,
         [arenaId]: { loading: true, courtCount: 0, approvedBookings: 0, monthlyRevenue: 0, monthLabel: "" },
       }));
-
       calcMonthlyRevenue(arenaId)
-      .then((result) =>
-        setRevenues((prev) => ({ ...prev, [arenaId]: { ...result, loading: false } }))
-      )
-      .catch(() =>
-        setRevenues((prev) => ({
-          ...prev,
-          [arenaId]: { loading: false, courtCount: 0, approvedBookings: 0, monthlyRevenue: 0, monthLabel: "" },
-        }))
-      );
+        .then((result) =>
+          setRevenues((prev) => ({ ...prev, [arenaId]: { ...result, loading: false } }))
+        )
+        .catch(() =>
+          setRevenues((prev) => ({
+            ...prev,
+            [arenaId]: { loading: false, courtCount: 0, approvedBookings: 0, monthlyRevenue: 0, monthLabel: "" },
+          }))
+        );
     }
   };
 
@@ -319,12 +252,7 @@ export default function Arenas() {
     setVerifying(arenaId);
     await verifyArena(arenaId).catch(console.error);
     setVerifying(null);
-
-    setRevenues((prev) => {
-      const next = { ...prev };
-      delete next[arenaId];
-      return next;
-    });
+    setRevenues((prev) => { const next = { ...prev }; delete next[arenaId]; return next; });
     loadArenas();
   };
 
@@ -332,56 +260,56 @@ export default function Arenas() {
     const q = search.toLowerCase();
     if (!q) return arenas;
     return arenas.filter(
-      (a) =>
-        a.arenaName.toLowerCase().includes(q) ||
-        a.location.toLowerCase().includes(q)
+      (a) => a.arenaName.toLowerCase().includes(q) || a.location.toLowerCase().includes(q)
     );
   }, [arenas, search]);
 
+  const verifiedCount = arenas.filter((a) => a.isVerified).length;
+  const pendingCount  = arenas.length - verifiedCount;
+
   if (loading) {
     return (
-      <View style={styles.screen}>
+      <View style={[staticStyles.screen, { backgroundColor: C.background }]}>
         <HomeHeader />
         <ActivityIndicator color={C.primary} style={{ flex: 1 }} />
       </View>
     );
   }
 
-  const verifiedCount = arenas.filter((a) => a.isVerified).length;
-  const pendingCount  = arenas.length - verifiedCount;
-
   return (
-    <View style={styles.screen}>
+    <View style={[staticStyles.screen]}>
       <HomeHeader />
       <FlatList
         data={filtered}
         keyExtractor={(a) => a.arenaId.toString()}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={styles.list}
+        contentContainerStyle={staticStyles.list}
         ListHeaderComponent={
           <View>
-            <View style={styles.titleRow}>
+            <View style={staticStyles.titleRow}>
               <SectionHeader title="Arenas" />
-              <Text style={styles.count}>{filtered.length} / {arenas.length}</Text>
+              <Text style={[staticStyles.count, { color: C.textMuted }]}>
+                {filtered.length} / {arenas.length}
+              </Text>
             </View>
 
-            <View style={styles.summaryRow}>
-              <View style={[styles.summaryPill, { backgroundColor: C.slotGreen + "22" }]}>
-                <Text style={[styles.summaryText, { color: C.slotGreen }]}>
+            <View style={staticStyles.summaryRow}>
+              <View style={[staticStyles.summaryPill, { backgroundColor: C.slotGreen }]}>
+                <Text style={[staticStyles.summaryText, { color: C.liveText }]}>
                   {verifiedCount} Verified
                 </Text>
               </View>
-              <View style={[styles.summaryPill, { backgroundColor: "#f59e0b22" }]}>
-                <Text style={[styles.summaryText, { color: "#f59e0b" }]}>
+              <View style={[staticStyles.summaryPill, { backgroundColor: "#f59f0b" }]}>
+                <Text style={[staticStyles.summaryText, { color: C.liveText }]}>
                   {pendingCount} Pending
                 </Text>
               </View>
             </View>
 
-            <View style={styles.searchBox}>
-              <Text style={styles.searchIcon}>⌕</Text>
+            <View style={[staticStyles.searchBox, { backgroundColor: C.card, borderColor: C.border }]}>
+              <Text style={[staticStyles.searchIcon, { color: C.textMuted }]}>⌕</Text>
               <TextInput
-                style={styles.searchInput}
+                style={[staticStyles.searchInput, { color: C.text }]}
                 placeholder="Search name or location…"
                 placeholderTextColor={C.textMuted}
                 value={search}
@@ -391,7 +319,7 @@ export default function Arenas() {
               />
               {search.length > 0 && (
                 <TouchableOpacity onPress={() => setSearch("")}>
-                  <Text style={styles.clearBtn}>✕</Text>
+                  <Text style={[staticStyles.clearBtn, { color: C.textMuted }]}>✕</Text>
                 </TouchableOpacity>
               )}
             </View>
@@ -408,7 +336,7 @@ export default function Arenas() {
           />
         )}
         ListEmptyComponent={
-          <Text style={styles.empty}>
+          <Text style={[staticStyles.empty, { color: C.textMuted }]}>
             {search ? `No arenas matching "${search}"` : "No arenas found."}
           </Text>
         }
@@ -417,39 +345,46 @@ export default function Arenas() {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  list:   { padding: 20, paddingBottom: 60 },
-  titleRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 12,
-  },
-  count:       { fontSize: 13, fontFamily: Fonts.medium, color: C.textMuted },
+// ── Static styles (no colors — all colors applied inline) ─────────
+const staticStyles = StyleSheet.create({
+  screen:   { flex: 1 },
+  list:     { padding: 20, paddingBottom: 60 },
+
+  titleRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 12 },
+  count:    { fontSize: 13, fontFamily: Fonts.medium },
+
   summaryRow:  { flexDirection: "row", gap: 8, marginBottom: 12 },
   summaryPill: { borderRadius: 20, paddingHorizontal: 14, paddingVertical: 6 },
   summaryText: { fontSize: 12, fontFamily: Fonts.bold, letterSpacing: 0.4 },
-  searchBox: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: C.card,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: C.border,
-    paddingHorizontal: 12,
-    marginBottom: 16,
-    height: 44,
-    gap: 8,
-  },
-  searchIcon:  { fontSize: 18, color: C.textMuted },
-  searchInput: { flex: 1, fontSize: 14, fontFamily: Fonts.sans, color: C.text },
-  clearBtn:    { fontSize: 13, color: C.textMuted, padding: 4 },
-  empty: {
-    textAlign: "center",
-    color: C.textMuted,
-    marginTop: 40,
-    fontFamily: Fonts.sans,
-    fontSize: 14,
-  },
+
+  searchBox:   { flexDirection: "row", alignItems: "center", borderRadius: 12, borderWidth: 1, paddingHorizontal: 12, marginBottom: 16, height: 44, gap: 8 },
+  searchIcon:  { fontSize: 18 },
+  searchInput: { flex: 1, fontSize: 14, fontFamily: Fonts.sans },
+  clearBtn:    { fontSize: 13, padding: 4 },
+  empty:       { textAlign: "center", marginTop: 40, fontFamily: Fonts.sans, fontSize: 14 },
+
+  // Card
+  card:         { borderRadius: 14, padding: 14, marginBottom: 10, borderWidth: 1 },
+  row:          { flexDirection: "row", alignItems: "center", gap: 12 },
+  avatar:       { width: 42, height: 42, borderRadius: 21, alignItems: "center", justifyContent: "center" },
+  avatarText:   { fontSize: 15, fontFamily: Fonts.bold },
+  nameRow:      { flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 2 },
+  name:         { fontSize: 15, fontFamily: Fonts.semibold, flexShrink: 1 },
+  sub:          { fontSize: 12, fontFamily: Fonts.sans },
+  badge:        { borderRadius: 6, paddingHorizontal: 7, paddingVertical: 2 },
+  badgeText:    { fontSize: 10, fontFamily: Fonts.bold, textTransform: "uppercase", letterSpacing: 0.5 },
+  chevron:      { fontSize: 20, transform: [{ rotate: "90deg" }], marginLeft: 4 },
+  detail:       { marginTop: 10 },
+  divider:      { height: 1, marginBottom: 10 },
+  revenueDivider: { height: 1, marginVertical: 10 },
+  revenueHeader:  { fontSize: 11, fontFamily: Fonts.bold, textTransform: "uppercase", letterSpacing: 1, marginBottom: 4 },
+  revenueNote:    { fontSize: 11, fontFamily: Fonts.sans, marginTop: 6, fontStyle: "italic" },
+  verifyBtn:      { marginTop: 14, borderRadius: 10, paddingVertical: 11, alignItems: "center" },
+  verifyBtnDisabled: { opacity: 0.5 },
+  verifyText:     { fontSize: 14, fontFamily: Fonts.bold },
+
+  // Detail row
+  detailRow:   { flexDirection: "row", justifyContent: "space-between", paddingVertical: 6 },
+  detailLabel: { fontSize: 13, fontFamily: Fonts.sans },
+  detailValue: { fontSize: 13, fontFamily: Fonts.semibold },
 });

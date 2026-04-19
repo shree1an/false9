@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, StyleSheet, Dimensions, TouchableOpacity, ViewStyle, ScrollView, Alert } from 'react-native';
+import { View, Text, StyleSheet, Dimensions, TouchableOpacity, ViewStyle, Alert } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Fonts } from '@/constants/theme';
 import { useThemeColors } from '@/hooks/use-theme-color';
@@ -50,7 +50,7 @@ export default function FutsalField({
   onPlayerLeft,
   roomCode,
 }: Props) {
-  const C = useThemeColors();
+  const colors = useThemeColors();
   const [isReady, setIsReady] = React.useState(false);
 
   // WebSocket connection on mount
@@ -169,13 +169,6 @@ export default function FutsalField({
     ],
   };
 
-  const FIELD_COLORS = {
-    bg: '#051014',
-    grass: '#0f2920',
-    line: '#91ffcf7d',
-    accent: '#D4FF00',
-  };
-
   const renderPlayer = (
     player: Player | null,
     teamIndex: number,
@@ -185,12 +178,11 @@ export default function FutsalField({
     const isCurrent = player?.id === currentUser.id;
 
     if (!player) {
-      // Empty slot - allow current user to swap position here
       const canSwapToEmpty = currentPosition !== null;
       return (
         <TouchableOpacity
           key={`${teamIndex}-${slotIndex}`}
-          style={[styles.playerSlot, styles.emptySlot, position]}
+          style={[styles.playerSlot, styles.emptySlot, position, { borderColor: colors.icon }]}
           onPress={() => {
             if (canSwapToEmpty) {
               handleSwapWithPlayer(teamIndex, slotIndex);
@@ -202,7 +194,7 @@ export default function FutsalField({
           <Ionicons 
             name="swap-horizontal-outline" 
             size={22} 
-            color={canSwapToEmpty ? "#D4FF00" : "#6A6A6A"} 
+            color={canSwapToEmpty ? colors.primary : colors.icon} 
           />
         </TouchableOpacity>
       );
@@ -213,19 +205,20 @@ export default function FutsalField({
         <TouchableOpacity
           style={[
             styles.filledSlot,
-            isCurrent && styles.currentPlayer,
+            { borderColor: `${colors.primary}77` },
+            isCurrent && { shadowColor: colors.primary },
           ]}
           activeOpacity={0.85}
         >
-          <View style={styles.avatar}>
-            <Ionicons name="person-circle" size={24} color="#061011" />
+          <View style={[styles.avatar, { backgroundColor: colors.primary }]}>
+            <Ionicons name="person-circle" size={24} color={colors.liveText} />
           </View>
-          <Text numberOfLines={2} style={styles.username}>
+          <Text numberOfLines={2} style={[styles.username, { color: colors.text }]}>
             {player.username}
           </Text>
           {isCurrent && (
-            <View style={styles.badge}>
-              <Text style={styles.badgeText}>ME</Text>
+            <View style={[styles.badge, { backgroundColor: colors.liveText }]}>
+              <Text style={[styles.badgeText, { color: colors.primary }]}>ME</Text>
             </View>
           )}
         </TouchableOpacity>
@@ -233,11 +226,11 @@ export default function FutsalField({
         {/* Swap Icon - Only show if not current user */}
         {!isCurrent && (
           <TouchableOpacity
-            style={styles.swapIcon}
+            style={[styles.swapIcon, { backgroundColor: colors.background, borderColor: colors.primary }]}
             onPress={() => handleSwapWithPlayer(teamIndex, slotIndex)}
             activeOpacity={0.7}
           >
-            <Ionicons name="swap-horizontal-outline" size={16} color="#D4FF00" />
+            <Ionicons name="swap-horizontal-outline" size={16} color={colors.primary} />
           </TouchableOpacity>
         )}
       </View>
@@ -248,27 +241,27 @@ export default function FutsalField({
     <View style={styles.mainContainer}>
       <View style={styles.header}>
         <View style={styles.labelGroup}>
-          <Text style={styles.lobbyName}>{lobbyName.toUpperCase()}</Text>
+          <Text style={[styles.lobbyName, { color: colors.text }]}>{lobbyName.toUpperCase()}</Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <View style={styles.statusContainer}>
-              <View style={styles.statusBadge}>
-                <Text style={styles.statusText}>{matchReady ? 'MATCH READY' : 'ASSEMBLE SQUAD'}</Text>
+              <View style={[styles.statusBadge, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                <Text style={[styles.statusText, { color: colors.slotGreen }]}>{matchReady ? 'MATCH READY' : 'ASSEMBLE SQUAD'}</Text>
               </View>
               {roomCode && (
                 <TouchableOpacity 
-                  style={styles.roomCodeButton}
+                  style={[styles.roomCodeButton, { backgroundColor: colors.card, borderColor: colors.border }]}
                   onPress={handleCopyRoomCode}
                   activeOpacity={0.7}
                 >
-                  <Ionicons name="key" size={14} color="#D4FF00" />
-                  <Text style={styles.roomCodeText}>{roomCode}</Text>
+                  <Ionicons name="key" size={14} color={colors.primary} />
+                  <Text style={[styles.roomCodeText, { color: colors.primary }]}>{roomCode}</Text>
                 </TouchableOpacity>
               )}
             </View>
             <View style={styles.headerRight}>
-              <View style={styles.statChip}>
-                <Ionicons name="football" size={14} color="#D4FF00" />
-                <Text style={styles.statText}>{totalPlayers}/{totalSlots}</Text>
+              <View style={[styles.statChip, { backgroundColor: `${colors.card}cc`, borderColor: `${colors.primary}33` }]}>
+                <Ionicons name="football" size={14} color={colors.primary} />
+                <Text style={[styles.statText, { color: colors.primary }]}>{totalPlayers}/{totalSlots}</Text>
               </View>
             </View>
           </View>
@@ -276,42 +269,44 @@ export default function FutsalField({
 
         {/* Invite Button - Top Right */}
         <TouchableOpacity 
-          style={styles.inviteTopBtn}
+          style={[styles.inviteTopBtn, { backgroundColor: `${colors.card}cc`, borderColor: `${colors.primary}4d` }]}
           onPress={() => onInvitePlayer(-1, -1)}
           activeOpacity={0.7}
         >
-          <Ionicons name="person-add-outline" size={20} color="#D4FF00" />
-          <Text style={styles.inviteTopBtnText}>INVITE</Text>
+          <Ionicons name="person-add-outline" size={20} color={colors.primary} />
+          <Text style={[styles.inviteTopBtnText, { color: colors.primary }]}>INVITE</Text>
         </TouchableOpacity>
       </View>
-        <View style={styles.scoreBoard}>
-          <View style={styles.teamBadgeAlpha}>
-            <Text style={styles.teamBadgeLabel}>ALPHA</Text>
-            <Text style={styles.teamBadgeValue}>{teamACount}/5</Text>
-          </View>
-          <Text style={styles.scoreText}>VS</Text>
-          <View style={styles.teamBadgeBravo}>
-            <Text style={styles.teamBadgeLabel}>BRAVO</Text>
-            <Text style={styles.teamBadgeValue}>{teamBCount}/5</Text>
-          </View>
+      <View style={[styles.scoreBoard, { backgroundColor: `${colors.card}cc`, borderColor: `${colors.primary}2e` }]}>
+        <View style={styles.teamBadgeAlpha}>
+          <Text style={[styles.teamBadgeLabel, { color: colors.text }]}>ALPHA</Text>
+          <Text style={[styles.teamBadgeValue, { color: colors.primary }]}>{teamACount}/5</Text>
         </View>
+        <Text style={[styles.scoreText, { color: colors.textLabel }]}>VS</Text>
+        <View style={styles.teamBadgeBravo}>
+          <Text style={[styles.teamBadgeLabel, { color: colors.text }]}>BRAVO</Text>
+          <Text style={[styles.teamBadgeValue, { color: colors.primary }]}>{teamBCount}/5</Text>
+        </View>
+      </View>
+      
 
-      <View style={styles.fieldContainer}>
-        <View style={styles.arenaGlow} />
-        <View style={styles.goalBoxTop} />
+
+      <View style={[styles.fieldContainer, { backgroundColor: colors.background }]}>
+        <View style={[styles.arenaGlow, { backgroundColor: `${colors.primaryDim}38` }]} />
+        <View style={[styles.goalBoxTop, { borderColor: colors.slotGreen }]} />
         <View style={styles.goalBoxBottom} />
-        <View style={styles.field}>
+        <View style={[styles.field, { backgroundColor: colors.cardAlt, borderColor: colors.primaryDim }]}>
         
-          <View style={styles.centerLine} />
-          <View style={styles.centerCircle}>
-            <View style={styles.centerDot} />
+          <View style={[styles.centerLine, { backgroundColor: `${colors.slotGreen}7d` }]} />
+          <View style={[styles.centerCircle, { borderColor: `${colors.slotGreen}cc` }]}>
+            <View style={[styles.centerDot, { backgroundColor: `${colors.slotGreen}99` }]} />
           </View>
-          <View style={[styles.penaltyArc, styles.penaltyTop]} />
-          <View style={[styles.penaltyArc, styles.penaltyBottom]} />
-          <View style={[styles.dBoxTop]} />
-          <View style={[styles.featureLine, { backgroundColor: FIELD_COLORS.line },{ top: '32%' }]} />
-          <View style={[styles.dBoxBottom]} />
-          <View style={[styles.featureLine, { backgroundColor: FIELD_COLORS.line, bottom: '32%' }]} />
+          <View style={[styles.penaltyArc, styles.penaltyTop, { borderColor: colors.text }]} />
+          <View style={[styles.penaltyArc, styles.penaltyBottom, { borderColor: colors.text }]} />
+          <View style={[styles.dBoxTop, { borderColor: `${colors.slotGreen}7d` }]} />
+          <View style={[styles.featureLine, { backgroundColor: `${colors.slotGreen}7d`, top: '32%' }]} />
+          <View style={[styles.dBoxBottom, { borderColor: `${colors.slotGreen}7d` }]} />
+          <View style={[styles.featureLine, { backgroundColor: `${colors.slotGreen}7d`, bottom: '32%' }]} />
         </View>
 
         {teamAlphaPlayers.map((player, index) => renderPlayer(player, 0, index, positions.alpha[index]))}
@@ -320,8 +315,8 @@ export default function FutsalField({
 
       <View style={styles.actionsContainer}>
         <View style={styles.actionColumn}>
-          <Text style={styles.actionLabel}>MATCH STATUS</Text>
-          <Text style={styles.actionValue}>
+          <Text style={[styles.actionLabel, { color: colors.slotGreen }]}>MATCH STATUS</Text>
+          <Text style={[styles.actionValue, { color: colors.text }]}>
             {isSearching ? 'SEARCHING OPPONENTS' : matchReady ? 'READY TO GO' : 'WAITING FOR PLAYERS'}
           </Text>
         </View>
@@ -333,12 +328,12 @@ export default function FutsalField({
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={[styles.startBtn, isSearching && styles.searchingBtn, {backgroundColor: C.primary}]}
+            style={[styles.startBtn, { backgroundColor: colors.primary }, isSearching && styles.searchingBtn]}
             onPress={onStartMatchmaking}
             activeOpacity={0.85}
           >
-            <Ionicons name={isSearching ? 'search' : 'play'} size={18} color="#061011" />
-            <Text style={[styles.startText, isSearching && styles.searchingText]}>
+            <Ionicons name={isSearching ? 'search' : 'play'} size={18} color={colors.liveText} />
+            <Text style={[styles.startText, { color: colors.liveText }, isSearching && styles.searchingText]}>
               {isSearching ? 'MATCHMAKING' : matchReady ? 'START' : 'READY'}
             </Text>
           </TouchableOpacity>
@@ -359,7 +354,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'flex-start',
     gap: 12,
-    marginBottom: 14,
+    marginBottom: 5,
   },
   labelGroup: {
     flex: 1,
@@ -371,19 +366,15 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 12,
     paddingVertical: 3,
-    backgroundColor: 'rgba(255,255,255,0.08)',
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: 'rgba(212,255,0,0.3)',
   },
   inviteTopBtnText: {
-    color: '#D4FF00',
     fontSize: 11,
     fontWeight: '700',
     letterSpacing: 0.5,
   },
   lobbyName: {
-    color: '#E9FFF5',
     fontSize: 20,
     fontWeight: '900',
     letterSpacing: 1.2,
@@ -391,37 +382,32 @@ const styles = StyleSheet.create({
   },
   statusBadge: {
     alignSelf: 'flex-start',
-    backgroundColor: '#152A33',
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: '#284B5A',
   },
   statusContainer: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
+    marginBottom: -4,
   },
   roomCodeButton: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: '#152A33',
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: '#284B5A',
   },
   roomCodeText: {
-    color: '#D4FF00',
     fontSize: 12,
     fontWeight: '700',
     letterSpacing: 0.8,
   },
   statusText: {
-    color: '#8BF3A5',
     fontSize: 12,
     fontWeight: '700',
     letterSpacing: 0.8,
@@ -434,35 +420,29 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: 'rgba(255,255,255,0.08)',
     borderRadius: 14,
     paddingHorizontal: 10,
     paddingVertical: 8,
     borderWidth: 1,
-    borderColor: 'rgba(212,255,0,0.2)',
   },
   statText: {
-    color: '#D4FF00',
     fontSize: 12,
     fontWeight: '700',
   },
   fieldContainer: {
     flex: 1,
     borderRadius: 28,
+    marginVertical: 10,
     overflow: 'hidden',
-    backgroundColor: '#051014',
   },
   arenaGlow: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(106, 255, 0, 0.22)'
   },
   field: {
     flex: 1,
     margin: 5,
     borderRadius: 28,
-    backgroundColor: '#0f2920',
     borderWidth: 1,
-    borderColor: '#2d8249',
     overflow: 'hidden',
   },
   goalBoxTop: {
@@ -472,7 +452,6 @@ const styles = StyleSheet.create({
     width: '22%',
     height: '5%',
     borderWidth: 1.5,
-    borderColor: '#01ffc0',
     borderRadius: 8,
     transform: [{ translateX: '-50%' }],
   },
@@ -493,7 +472,6 @@ const styles = StyleSheet.create({
     left: '5%',
     right: '5%',
     height: 1,
-    backgroundColor: '#91ffcf7d',
     opacity: 0.8,
   },
   centerCircle: {
@@ -504,7 +482,6 @@ const styles = StyleSheet.create({
     height: 90,
     borderRadius: 45,
     borderWidth: 1.8,
-    borderColor: '#91ffcf80',
     transform: [{ translateX: -45 }],
     justifyContent: 'center',
     alignItems: 'center',
@@ -513,7 +490,6 @@ const styles = StyleSheet.create({
     width: 10,
     height: 10,
     borderRadius: 5,
-    backgroundColor: '#91ffcf5d',
   },
   penaltyArc: {
     position: 'absolute',
@@ -522,7 +498,6 @@ const styles = StyleSheet.create({
     height: '16%',
     borderBottomWidth: 1.5,
     borderTopWidth: 1.5,
-    borderColor: '#fff',
     transform: [{ translateX: '-50%' }],
     opacity: 0.55,
   },
@@ -538,24 +513,22 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 70,
     borderBottomWidth: 0,
   },
-  dBoxTop:{
+  dBoxTop: {
     position: 'absolute',
     left: '25%',
     right: '25%',
     height: 80,
-    borderColor: '#91ffcf7d',
     borderWidth: 1,
     borderTopWidth: 0,
     borderBottomLeftRadius: 50,
     borderBottomRightRadius: 50,
   },
-    dBoxBottom:{
+  dBoxBottom: {
     position: 'absolute',
     bottom: '0%',
     left: '25%',
     right: '25%',
     height: 80,
-    borderColor: '#91ffcf7d',
     borderWidth: 1,
     borderBottomWidth: 0,
     borderTopLeftRadius: 50,
@@ -573,10 +546,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 16,
     paddingVertical: 10,
-    backgroundColor: 'rgba(4, 12, 12, 0.8)',
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: 'rgba(220,255,0,0.18)',
   },
   teamBadgeAlpha: {
     alignItems: 'center',
@@ -585,19 +556,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   teamBadgeLabel: {
-    color: '#E7FFF8',
     fontSize: 10,
     letterSpacing: 1.5,
     fontWeight: '800',
   },
   teamBadgeValue: {
     marginTop: 4,
-    color: '#D4FF00',
     fontSize: 16,
     fontWeight: '900',
   },
   scoreText: {
-    color: '#E8FFBF',
     fontSize: 22,
     fontWeight: '900',
   },
@@ -609,18 +577,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    backgroundColor: 'rgba(4, 12, 12, 0.8)',
     borderRadius: 16,
     paddingHorizontal: 12,
     paddingVertical: 10,
     borderWidth: 1,
-    borderColor: 'rgba(220,255,0,0.18)',
   },
   profileAvatar: {
     width: 48,
     height: 48,
     borderRadius: 24,
-    backgroundColor: 'rgba(212,255,0,0.1)',
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -628,13 +593,11 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   profileName: {
-    color: '#E9FFF5',
     fontSize: 13,
     fontWeight: '800',
     letterSpacing: 0.5,
   },
   profilePosition: {
-    color: '#8BF3A5',
     fontSize: 11,
     fontWeight: '600',
     marginTop: 2,
@@ -642,22 +605,17 @@ const styles = StyleSheet.create({
   readyBtn: {
     paddingHorizontal: 16,
     paddingVertical: 8,
-    backgroundColor: 'rgba(212,255,0,0.15)',
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#D4FF00',
   },
   readyBtnActive: {
-    backgroundColor: '#D4FF00',
   },
   readyBtnText: {
-    color: '#D4FF00',
     fontSize: 12,
     fontWeight: '800',
     letterSpacing: 0.8,
   },
   readyBtnTextActive: {
-    color: '#061011',
   },
   playerSlot: {
     position: 'absolute',
@@ -670,19 +628,16 @@ const styles = StyleSheet.create({
     padding: 5,
   },
   emptySlot: {
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: 'rgba(179, 205, 185, 0.41)',
     borderWidth: 1.5,
-    borderColor: '#6A6A6A',
     borderStyle: 'dashed',
   },
   filledSlot: {
     borderWidth: 1.5,
     height: '90%',
     borderRadius: 100,
-    borderColor: '#a9a34a77',
   },
   currentPlayer: {
-    shadowColor: '#D4FF00',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.35,
     shadowRadius: 10,
@@ -694,17 +649,14 @@ const styles = StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: 14,
-    backgroundColor: '#051014',
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 2,
-    borderColor: '#D4FF00',
   },
   avatar: {
     width: width * 0.10,
     height: width * 0.10,
     borderRadius: width * 0.05,
-    backgroundColor: '#D4FF00',
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -712,20 +664,17 @@ const styles = StyleSheet.create({
     marginTop: 8,
     fontSize: 8,
     fontWeight: '800',
-    color: '#e6e6e6',
     textAlign: 'center',
   },
   badge: {
     position: 'absolute',
     top: 6,
     right: 6,
-    backgroundColor: '#061011',
     paddingHorizontal: 5,
     paddingVertical: 2,
     borderRadius: 10,
   },
   badgeText: {
-    color: '#D4FF00',
     fontSize: 8,
     fontWeight: '900',
   },
@@ -733,7 +682,6 @@ const styles = StyleSheet.create({
     marginTop: 4,
     fontSize: 9,
     fontWeight: '700',
-    color: '#D4FF00',
   },
   actionsContainer: {
     paddingBottom: 20,
@@ -743,14 +691,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
   },
   actionLabel: {
-    color: '#7BE4AE',
     fontSize: 11,
     letterSpacing: 1.2,
     fontWeight: '700',
     marginBottom: 4,
   },
   actionValue: {
-    color: '#F6FFF8',
     fontSize: 14,
     fontWeight: '800',
   },
@@ -772,13 +718,11 @@ const styles = StyleSheet.create({
     backgroundColor: '#E8F7D0',
   },
   startText: {
-    color: '#061011',
     fontSize: 14,
     fontWeight: '900',
     letterSpacing: 1.1,
   },
   searchingText: {
-    color: '#061011',
   },
   leaveBtn: {
     width: 120,

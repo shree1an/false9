@@ -1,4 +1,5 @@
 import { View, Text, TextInput, StyleSheet } from "react-native";
+import { useThemeColors } from "@/hooks/use-theme-color";
 
 interface AuthInputProps {
   placeholder: string;
@@ -16,14 +17,15 @@ export default function AuthInput({
   secureTextEntry = false, label,
   multiline = false, height, keyboardType = "default",
 }: AuthInputProps) {
+  const C = useThemeColors();
   return (
     <View style={styles.wrapper}>
-      {label && <Text style={styles.label}>{label}</Text>}
+      {label && <Text style={[styles.label, {color: C.text}]}>{label}</Text>}
       <TextInput
         placeholder={placeholder}
-        placeholderTextColor="#dbdbdbe2"
+        placeholderTextColor={C.textMuted}
         secureTextEntry={secureTextEntry}
-        style={[styles.input, height ? { height } : null]}
+        style={[styles.input, height ? { height } : null, {backgroundColor: C.card, color: C.text}]}
         value={value}
         onChangeText={onChangeText}
         multiline={multiline}
@@ -38,16 +40,13 @@ const styles = StyleSheet.create({
     marginBottom: 2 
   },
   label: { 
-    color: "#fff", 
     fontSize: 14, 
     fontWeight: "500", 
     marginBottom: 6 
   },
   input: {
-    backgroundColor: "#ffffff3d", 
     borderRadius: 12,
     padding: 14, 
-    color: "#ffffff", 
     marginBottom: 12,
   },
 });

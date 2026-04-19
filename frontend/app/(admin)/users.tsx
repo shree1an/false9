@@ -8,13 +8,12 @@ import { getAllUsers } from "../../api/admin.api";
 import { matchAPI } from "../../api/match.api";
 import { SectionHeader } from "@/components/admin/SectionHeader";
 import HomeHeader from "@/components/home/HomeHeader";
-import { Colors, Fonts } from "@/constants/theme";
+import { Fonts } from "@/constants/theme";
+import { useThemeColors } from "@/hooks/use-theme-color";
 
 if (Platform.OS === "android") {
   UIManager.setLayoutAnimationEnabledExperimental?.(true);
 }
-
-const C = Colors.dark;
 
 type Role = "ALL" | "PLAYER" | "ARENA_OWNER" | "ADMIN";
 
@@ -29,70 +28,90 @@ type User = {
   arenaId: number | null;
 };
 
-const ROLE_COLORS: Record<string, { bg: string; text: string }> = {
-  ADMIN:       { bg: "#ff4d4d22", text: "#ff4d4d" },
-  ARENA_OWNER: { bg: C.primaryDim + "33", text: C.primaryDim },
-  PLAYER:      { bg: C.cardAlt + "33",    text: C.slotGreen },
-};
-
 const FILTERS: Role[] = ["ALL", "PLAYER", "ARENA_OWNER", "ADMIN"];
 
+// ── Detail row ────────────────────────────────────────────────────
+function DetailRow({ label, value, valueColor }: {
+  label: string; value: string; valueColor?: string;
+}) {
+  const C = useThemeColors();
+  return (
+    <View style={staticStyles.detailRow}>
+      <Text style={[staticStyles.detailLabel, { color: C.textMuted }]}>{label}</Text>
+      <Text style={[staticStyles.detailValue, { color: valueColor ?? C.text }]}>{value}</Text>
+    </View>
+  );
+}
+
 // ── User card ─────────────────────────────────────────────────────
-function UserCard({
-  user,
-  matchCount,
-  expanded,
-  onPress,
-}: {
+function UserCard({ user, matchCount, expanded, onPress }: {
   user: User;
   matchCount: number | null;
   expanded: boolean;
   onPress: () => void;
 }) {
-  const roleStyle = ROLE_COLORS[user.role] ?? { bg: "#ffffff11", text: C.textMuted };
-  const initials = user.userName.slice(0, 2).toUpperCase();
+  const C = useThemeColors();
+
+  const ROLE_COLORS: Record<string, { bg: string; text: string }> = {
+    ADMIN:       { bg: "#ff4d4d22", text: "#ff4d4d"   },
+    ARENA_OWNER: { bg: C.primaryDim + "33", text: C.primaryDim },
+    PLAYER:      { bg: C.cardAlt   + "33", text: C.slotGreen  },
+  };
+
+  const roleStyle  = ROLE_COLORS[user.role] ?? { bg: C.card, text: C.textMuted };
+  const initials   = user.userName.slice(0, 2).toUpperCase();
   const joinedDate = new Date(user.createdAt).toLocaleDateString("en-US", {
     month: "short", day: "numeric", year: "numeric",
   });
 
   return (
     <TouchableOpacity
-      style={[cardStyles.card, expanded && cardStyles.cardExpanded]}
+      style={[
+        staticStyles.card,
+        { backgroundColor: C.card, borderColor: C.border },
+        expanded && { borderColor: C.primaryDim + "66" },
+      ]}
       onPress={onPress}
       activeOpacity={0.85}
     >
       {/* ── Row: avatar + name + badge ── */}
-      <View style={cardStyles.row}>
-        <View style={[cardStyles.avatar, { backgroundColor: roleStyle.bg }]}>
-          <Text style={[cardStyles.avatarText, { color: roleStyle.text }]}>
+      <View style={staticStyles.row}>
+        <View style={[staticStyles.avatar, { backgroundColor: roleStyle.bg }]}>
+          <Text style={[staticStyles.avatarText, { color: roleStyle.text }]}>
             {initials}
           </Text>
         </View>
 
         <View style={{ flex: 1 }}>
-          <View style={cardStyles.nameRow}>
-            <Text style={cardStyles.userName}>{user.userName}</Text>
-            <View style={[cardStyles.badge, { backgroundColor: roleStyle.bg }]}>
-              <Text style={[cardStyles.badgeText, { color: roleStyle.text }]}>
+          <View style={staticStyles.nameRow}>
+            <Text style={[staticStyles.userName, { color: C.text }]}>{user.userName}</Text>
+            <View style={[staticStyles.badge, { backgroundColor: roleStyle.bg }]}>
+              <Text style={[staticStyles.badgeText, { color: roleStyle.text }]}>
                 {user.role.replace("_", " ")}
               </Text>
             </View>
           </View>
-          <Text style={cardStyles.email} numberOfLines={1}>{user.email}</Text>
+          <Text style={[staticStyles.email, { color: C.textMuted }]} numberOfLines={1}>
+            {user.email}
+          </Text>
         </View>
 
-        {/* expand chevron */}
-        <Text style={[cardStyles.chevron, expanded && cardStyles.chevronUp]}>›</Text>
+        <Text style={[
+          staticStyles.chevron,
+          { color: C.textMuted },
+          expanded && { transform: [{ rotate: "-90deg" }], color: C.primary },
+        ]}>
+          ›
+        </Text>
       </View>
 
       {/* ── Expanded detail ── */}
       {expanded && (
-        <View style={cardStyles.detail}>
-          <View style={cardStyles.divider} />
-
-          <DetailRow label="Phone"    value={user.phone} />
-          <DetailRow label="User ID"  value={`#${user.userId}`} />
-          <DetailRow label="Joined"   value={joinedDate} />
+        <View style={staticStyles.detail}>
+          <View style={[staticStyles.divider, { backgroundColor: C.border }]} />
+          <DetailRow label="Phone"          value={user.phone} />
+          <DetailRow label="User ID"        value={`#${user.userId}`} />
+          <DetailRow label="Joined"         value={joinedDate} />
           <DetailRow
             label="Status"
             value={user.isActive ? "Active" : "Inactive"}
@@ -112,117 +131,10 @@ function UserCard({
   );
 }
 
-function DetailRow({
-  label, value, valueColor,
-}: {
-  label: string; value: string; valueColor?: string;
-}) {
-  return (
-    <View style={detailStyles.row}>
-      <Text style={detailStyles.label}>{label}</Text>
-      <Text style={[detailStyles.value, valueColor ? { color: valueColor } : {}]}>
-        {value}
-      </Text>
-    </View>
-  );
-}
-
-const cardStyles = StyleSheet.create({
-  card: {
-    backgroundColor: C.card,
-    borderRadius: 14,
-    padding: 14,
-    marginBottom: 10,
-    borderWidth: 1,
-    borderColor: C.border,
-  },
-  cardExpanded: {
-    borderColor: C.primaryDim + "66",
-  },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-  },
-  avatar: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  avatarText: {
-    fontSize: 15,
-    fontFamily: Fonts.bold,
-  },
-  nameRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    flexWrap: "wrap",
-    marginBottom: 2,
-  },
-  userName: {
-    fontSize: 15,
-    fontFamily: Fonts.semibold,
-    color: C.text,
-  },
-  badge: {
-    borderRadius: 6,
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-  },
-  badgeText: {
-    fontSize: 10,
-    fontFamily: Fonts.bold,
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
-  },
-  email: {
-    fontSize: 12,
-    fontFamily: Fonts.sans,
-    color: C.textMuted,
-  },
-  chevron: {
-    fontSize: 20,
-    color: C.textMuted,
-    transform: [{ rotate: "90deg" }],
-    marginLeft: 4,
-  },
-  chevronUp: {
-    transform: [{ rotate: "-90deg" }],
-    color: C.primary,
-  },
-  detail: {
-    marginTop: 10,
-  },
-  divider: {
-    height: 1,
-    backgroundColor: C.border,
-    marginBottom: 10,
-  },
-});
-
-const detailStyles = StyleSheet.create({
-  row: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    paddingVertical: 6,
-  },
-  label: {
-    fontSize: 13,
-    fontFamily: Fonts.sans,
-    color: C.textMuted,
-  },
-  value: {
-    fontSize: 13,
-    fontFamily: Fonts.semibold,
-    color: C.text,
-  },
-});
-
 // ── Main screen ───────────────────────────────────────────────────
 export default function Users() {
+  const C = useThemeColors();
+
   const [users, setUsers]               = useState<User[]>([]);
   const [matchCounts, setMatchCounts]   = useState<Record<number, number>>({});
   const [loading, setLoading]           = useState(true);
@@ -230,13 +142,11 @@ export default function Users() {
   const [activeFilter, setActiveFilter] = useState<Role>("ALL");
   const [expandedId, setExpandedId]     = useState<number | null>(null);
 
-  // ── Fetch users then lazily fetch match counts ─────────────────
   useEffect(() => {
     getAllUsers()
       .then(async (data: User[]) => {
         setUsers(data);
         setLoading(false);
-        // fetch match counts for all users in parallel (batched)
         const counts: Record<number, number> = {};
         await Promise.all(
           data.map(async (u) => {
@@ -253,15 +163,11 @@ export default function Users() {
       .catch(console.error);
   }, []);
 
-  // ── Filter + search (client-side) ──────────────────────────────
   const filtered = useMemo(() => {
     return users.filter((u) => {
-      const matchesRole = activeFilter === "ALL" || u.role === activeFilter;
-      const q = search.toLowerCase();
-      const matchesSearch =
-        !q ||
-        u.userName.toLowerCase().includes(q) ||
-        u.email.toLowerCase().includes(q);
+      const matchesRole   = activeFilter === "ALL" || u.role === activeFilter;
+      const q             = search.toLowerCase();
+      const matchesSearch = !q || u.userName.toLowerCase().includes(q) || u.email.toLowerCase().includes(q);
       return matchesRole && matchesSearch;
     });
   }, [users, activeFilter, search]);
@@ -273,7 +179,7 @@ export default function Users() {
 
   if (loading) {
     return (
-      <View style={styles.screen}>
+      <View style={[staticStyles.screen, { backgroundColor: C.background }]}>
         <HomeHeader />
         <ActivityIndicator color={C.primary} style={{ flex: 1 }} />
       </View>
@@ -281,26 +187,30 @@ export default function Users() {
   }
 
   return (
-    <View style={styles.screen}>
+    <View style={[staticStyles.screen]}>
       <HomeHeader />
-
       <FlatList
         data={filtered}
         keyExtractor={(u) => u.userId.toString()}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={styles.list}
+        contentContainerStyle={staticStyles.list}
         ListHeaderComponent={
           <View>
-            <View style={styles.titleRow}>
+            <View style={staticStyles.titleRow}>
               <SectionHeader title="Users" />
-              <Text style={styles.count}>{filtered.length} / {users.length}</Text>
+              <Text style={[staticStyles.count, { color: C.textMuted }]}>
+                {filtered.length} / {users.length}
+              </Text>
             </View>
 
             {/* ── Search ── */}
-            <View style={styles.searchBox}>
-              <Text style={styles.searchIcon}>⌕</Text>
+            <View style={[
+              staticStyles.searchBox,
+              { backgroundColor: C.card, borderColor: C.border },
+            ]}>
+              <Text style={[staticStyles.searchIcon, { color: C.textMuted }]}>⌕</Text>
               <TextInput
-                style={styles.searchInput}
+                style={[staticStyles.searchInput, { color: C.text }]}
                 placeholder="Search username or email…"
                 placeholderTextColor={C.textMuted}
                 value={search}
@@ -310,22 +220,30 @@ export default function Users() {
               />
               {search.length > 0 && (
                 <TouchableOpacity onPress={() => setSearch("")}>
-                  <Text style={styles.clearBtn}>✕</Text>
+                  <Text style={[staticStyles.clearBtn, { color: C.textMuted }]}>✕</Text>
                 </TouchableOpacity>
               )}
             </View>
 
             {/* ── Role filter pills ── */}
-            <View style={styles.filters}>
+            <View style={staticStyles.filters}>
               {FILTERS.map((f) => {
                 const active = f === activeFilter;
                 return (
                   <TouchableOpacity
                     key={f}
-                    style={[styles.pill, active && styles.pillActive]}
+                    style={[
+                      staticStyles.pill,
+                      { backgroundColor: C.card, borderColor: C.border },
+                      active && { backgroundColor: C.primary, borderColor: C.primary },
+                    ]}
                     onPress={() => setActiveFilter(f)}
                   >
-                    <Text style={[styles.pillText, active && styles.pillTextActive]}>
+                    <Text style={[
+                      staticStyles.pillText,
+                      { color: C.textMuted },
+                      active && { color: C.liveText },
+                    ]}>
                       {f === "ARENA_OWNER" ? "OWNERS" : f}
                     </Text>
                   </TouchableOpacity>
@@ -337,15 +255,13 @@ export default function Users() {
         renderItem={({ item }) => (
           <UserCard
             user={item}
-            matchCount={
-              item.userId in matchCounts ? matchCounts[item.userId] : null
-            }
+            matchCount={item.userId in matchCounts ? matchCounts[item.userId] : null}
             expanded={expandedId === item.userId}
             onPress={() => handleExpand(item.userId)}
           />
         )}
         ListEmptyComponent={
-          <Text style={styles.empty}>
+          <Text style={[staticStyles.empty, { color: C.textMuted }]}>
             {search ? `No users matching "${search}"` : "No users found."}
           </Text>
         }
@@ -354,83 +270,41 @@ export default function Users() {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1},
-  list:   { padding: 20, paddingBottom: 60 },
+// ── Static styles (layout only, no colors) ────────────────────────
+const staticStyles = StyleSheet.create({
+  screen:   { flex: 1 },
+  list:     { padding: 20, paddingBottom: 60 },
 
-  titleRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 12,
-  },
-  count: {
-    fontSize: 13,
-    fontFamily: Fonts.medium,
-    color: C.textMuted,
-  },
+  titleRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 12 },
+  count:    { fontSize: 13, fontFamily: Fonts.medium },
 
-  searchBox: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: C.card,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: C.border,
-    paddingHorizontal: 12,
-    marginBottom: 12,
-    height: 44,
-    gap: 8,
-  },
-  searchIcon: {
-    fontSize: 18,
-    color: C.textMuted,
-  },
-  searchInput: {
-    flex: 1,
-    fontSize: 14,
-    fontFamily: Fonts.sans,
-    color: C.text,
-  },
-  clearBtn: {
-    fontSize: 13,
-    color: C.textMuted,
-    padding: 4,
-  },
+  searchBox:   { flexDirection: "row", alignItems: "center", borderRadius: 12, borderWidth: 1, paddingHorizontal: 12, marginBottom: 12, height: 44, gap: 8 },
+  searchIcon:  { fontSize: 18 },
+  searchInput: { flex: 1, fontSize: 14, fontFamily: Fonts.sans },
+  clearBtn:    { fontSize: 13, padding: 4 },
 
-  filters: {
-    flexDirection: "row",
-    gap: 8,
-    marginBottom: 16,
-    flexWrap: "wrap",
-  },
-  pill: {
-    borderRadius: 20,
-    paddingHorizontal: 14,
-    paddingVertical: 6,
-    backgroundColor: C.card,
-    borderWidth: 1,
-    borderColor: C.border,
-  },
-  pillActive: {
-    backgroundColor: C.primary,
-    borderColor: C.primary,
-  },
-  pillText: {
-    fontSize: 11,
-    fontFamily: Fonts.bold,
-    color: C.textMuted,
-    letterSpacing: 0.5,
-  },
-  pillTextActive: {
-    color: C.liveText,
-  },
+  filters:      { flexDirection: "row", gap: 8, marginBottom: 16, flexWrap: "wrap" },
+  pill:         { borderRadius: 20, paddingHorizontal: 14, paddingVertical: 6, borderWidth: 1 },
+  pillText:     { fontSize: 11, fontFamily: Fonts.bold, letterSpacing: 0.5 },
 
-  empty: {
-    textAlign: "center",
-    color: C.textMuted,
-    marginTop: 40,
-    fontFamily: Fonts.sans,
-    fontSize: 14,
-  },
+  empty: { textAlign: "center", marginTop: 40, fontFamily: Fonts.sans, fontSize: 14 },
+
+  // Card
+  card:     { borderRadius: 14, padding: 14, marginBottom: 10, borderWidth: 1 },
+  row:      { flexDirection: "row", alignItems: "center", gap: 12 },
+  avatar:   { width: 42, height: 42, borderRadius: 21, alignItems: "center", justifyContent: "center" },
+  avatarText: { fontSize: 15, fontFamily: Fonts.bold },
+  nameRow:  { flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 2 },
+  userName: { fontSize: 15, fontFamily: Fonts.semibold },
+  badge:    { borderRadius: 6, paddingHorizontal: 7, paddingVertical: 2 },
+  badgeText:{ fontSize: 10, fontFamily: Fonts.bold, textTransform: "uppercase", letterSpacing: 0.5 },
+  email:    { fontSize: 12, fontFamily: Fonts.sans },
+  chevron:  { fontSize: 20, transform: [{ rotate: "90deg" }], marginLeft: 4 },
+  detail:   { marginTop: 10 },
+  divider:  { height: 1, marginBottom: 10 },
+
+  // Detail row
+  detailRow:   { flexDirection: "row", justifyContent: "space-between", paddingVertical: 6 },
+  detailLabel: { fontSize: 13, fontFamily: Fonts.sans },
+  detailValue: { fontSize: 13, fontFamily: Fonts.semibold },
 });
