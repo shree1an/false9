@@ -33,3 +33,14 @@ export const getTopSquads = () => {
 export const leaveSquad = () => {
   return api.post('/squad/leave');
 };
+
+ 
+/* SQUAD LEADERBOARD — NATIONAL (global) */
+export const getNationalSquadLeaderboard = () => {
+  return api.get('/squad/leaderboard/national');
+};
+ 
+/* SQUAD LEADERBOARD — LOCAL */
+export const getLocalSquadLeaderboard = (location: string) => {
+  return api.get(`/squad/leaderboard/local/${encodeURIComponent(location)}`);
+};

@@ -1,87 +1,183 @@
 import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Alert } from "react-native";
-import { useState } from "react";
+import { useState, useEffect, useContext } from "react";
 import { router } from "expo-router";
 import { useThemeColors } from "@/hooks/use-theme-color";
 import { Fonts } from "@/constants/theme";
 import { Ionicons } from "@expo/vector-icons";
 import { matchAPI } from "@/api/match.api";
+import { AuthContext } from "@/context/AuthContext";
 import MatchMenuSection from "@/components/match/MatchMenuSection";
-import SquadMatchmakingSection from "@/components/match/SquadMatchmaking";
-import SquadCard, { Squad } from "@/components/match/SquadCard";
-import FindSquadButton from "@/components/match/FindSquadButton";
+import ChallengeCard, { Challenge } from "@/components/match/ChallengeCard";
 import CourtSelectModal from "./CourtSelectModal";
-
-const SQUADS: Squad[] = [
-  {
-    id: 1,
-    name: "APEX STRIKE",
-    region: "REGION: EU WEST",
-    skillRating: 2850,
-    members: 4,
-    maxMembers: 5,
-    avatars: 4,
-    action: "CHALLENGE",
-  },
-  {
-    id: 2,
-    name: "NEON VORTEX",
-    region: "REGION: NA EAST",
-    skillRating: 3120,
-    members: 2,
-    maxMembers: 5,
-    avatars: 2,
-    action: "JOIN SQUAD",
-  },
-  {
-    id: 3,
-    name: "GHOST NINE",
-    region: "REGION: ASIA",
-    skillRating: 2400,
-    members: 4,
-    maxMembers: 5,
-    avatars: 4,
-    action: "CHALLENGE",
-  },
-];
+import LeaderboardModal from "./LeaderBoardModal";
 
 export default function MatchScreen() {
   const colors = useThemeColors();
+  const [leaderboardVisible, setLeaderboardVisible] = useState(false);
+  const { user } = useContext(AuthContext);
+  const [courtModalVisible, setCourtModalVisible] = useState(false);
+  const [createChallengeMode, setCreateChallengeMode] = useState(false);
+  const [challenges, setChallenges] = useState<Challenge[]>([]);
+  const [loading, setLoading] = useState(false);
+
+  const loadChallenges = async () => {
+    try {
+      setLoading(true);
+      const res = await matchAPI.getMatchesSeparated();
+
+      // FIX 3: Helper to map a raw match object to a Challenge,
+      // including courtName and real memberCounts from the API response.
+      const mapToChallenge = (m: any): Challenge => ({
+        matchId: m.matchId,
+        hostName: m.hostName,
+        maxPlayers: m.maxPlayers,
+        currentPlayers: m.currentPlayers,
+        matchType: `${m.maxPlayers / 2}V${m.maxPlayers / 2}`,
+        status: m.status,
+        joinCode: m.joinCode,
+        // FIX 3a: Map courtName from the API response
+        courtName: m.courtName,
+        isSquadMatch: m.isSquadMatch,
+        squadA: m.squadAId
+          ? {
+              squadId: m.squadAId,
+              // Use real squad names if the API provides them, fall back gracefully
+              squadName: m.squadAName ?? 'Squad A',
+              // FIX 3b: Use real member counts — do NOT hardcode 5
+              memberCount: m.squadAMemberCount ?? 0,
+            }
+          : undefined,
+        squadB: m.squadBId
+          ? {
+              squadId: m.squadBId,
+              squadName: m.squadBName ?? 'Squad B',
+              memberCount: m.squadBMemberCount ?? 0,
+            }
+          : undefined,
+      });
+
+      const allChallenges: Challenge[] = [
+        ...res.hostedByMe.map(mapToChallenge),
+        ...res.publicLobbies.map(mapToChallenge),
+      ];
+
+      setChallenges(allChallenges);
+    } catch (e: any) {
+      console.error('Load challenges error:', e);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadChallenges();
+  }, []);
 
   const handleEnterCode = async (code: string) => {
     if (!code.trim()) {
-      Alert.alert("Error", "Please enter a valid access code");
+      Alert.alert('Error', 'Please enter a valid access code');
       return;
     }
 
     try {
-      // Call API to join match by code
-      await matchAPI.joinMatchByCode(code.toUpperCase(), { team: "ALPHA", position: 0 });
-      // Navigate to LobbyScreen
-      router.push("/match/LobbyScreen");
+      await matchAPI.joinMatchByCode(code.toUpperCase(), { team: 'ALPHA', position: 0 });
+      router.push('/match/LobbyScreen');
     } catch (e: any) {
-      Alert.alert("Error", e.response?.data?.message ?? "Failed to join lobby with this code");
-      console.error("Join by code error:", e);
+      Alert.alert('Error', e.response?.data?.message ?? 'Failed to join lobby with this code');
+      console.error('Join by code error:', e);
     }
   };
 
   const handleFindGame = () => {
-    router.push("/match/LobbyScreen");
+    router.push('/match/LobbyScreen');
   };
 
-  const handleFindSquad = () => {
-    console.log("Find squad pressed");
+  const handleCreateGame = () => {
+    setCreateChallengeMode(false);
+    setCourtModalVisible(true);
   };
 
-  const handleSquadAction = (squad: Squad) => {
-    console.log(`${squad.action} pressed for`, squad.name);
+  const handleCreateChallenge = () => {
+    setCreateChallengeMode(true);
+    setCourtModalVisible(true);
   };
 
-  const [courtModalVisible, setCourtModalVisible] = useState(false);
+  const handleCourtSelected = async (courtId: number, slotId: number, maxPlayers: number) => {
+    try {
+      // FIX 4: Differentiate the two modes rather than calling identical code.
+      // Challenge mode creates a public non-private match;
+      // regular game mode creates a private match for the host's own lobby.
+      if (createChallengeMode) {
+        await matchAPI.createMatch({
+          maxPlayers,
+          slotId,
+          isPrivate: false,
+          isSquadMatch: false,
+          userId: user?.id,
+        });
+        Alert.alert('Success', 'Challenge created and court booked!');
+      } else {
+        await matchAPI.createMatch({
+          maxPlayers,
+          slotId,
+          isPrivate: true,
+          isSquadMatch: false,
+          userId: user?.id,
+        });
+        Alert.alert('Success', 'Game created!');
+      }
 
-  const handleCreateGame = () => setCourtModalVisible(true);
+      setCourtModalVisible(false);
+      loadChallenges();
+    } catch (e: any) {
+      Alert.alert('Error', e.response?.data?.message ?? 'Failed to create');
+    }
+  };
+
+  const handleOpenChallenge = (challenge: Challenge) => {
+    // Check squad requirements before proceeding
+    if (challenge.isSquadMatch) {
+      const squadAValid = (challenge.squadA?.memberCount ?? 0) >= 5;
+      const squadBValid = (challenge.squadB?.memberCount ?? 0) >= 5;
+
+      if (!squadAValid || !squadBValid) {
+        Alert.alert(
+          'Insufficient Squad Members',
+          'Each squad must have at least 5 players to participate in this challenge.',
+          [{ text: 'OK' }]
+        );
+        return;
+      }
+    }
+
+    Alert.alert(
+      `${challenge.matchType} Challenge`,
+      `Host: ${challenge.hostName}\nPlayers: ${challenge.currentPlayers}/${challenge.maxPlayers}${
+        challenge.courtName ? `\nCourt: ${challenge.courtName}` : ''
+      }`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: challenge.isSquadMatch ? 'View Details' : 'Join Challenge',
+          onPress: async () => {
+            if (challenge.isSquadMatch) {
+              router.push(`/match/LobbyScreen`);
+            } else {
+              try {
+                await matchAPI.joinMatch(challenge.matchId, { team: 'ALPHA', position: 0 });
+                router.push('/match/LobbyScreen');
+              } catch (e: any) {
+                Alert.alert('Error', e.response?.data?.message ?? 'Failed to join challenge');
+              }
+            }
+          },
+        },
+      ]
+    );
+  };
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
       {/* Header */}
       <View style={styles.header}>
         <View style={styles.logoContainer}>
@@ -92,8 +188,11 @@ export default function MatchScreen() {
         <Text style={[styles.headerTitle, { color: colors.primary, fontFamily: Fonts.bold }]}>
           KICK OFF
         </Text>
-        <TouchableOpacity style={styles.settingsButton}>
-          <Ionicons name="settings-outline" size={24} color={colors.text} />
+        <TouchableOpacity
+          style={styles.settingsButton}
+          onPress={() => setLeaderboardVisible(true)}
+        >
+          <Ionicons name="trophy-outline" size={24} color={colors.text} />
         </TouchableOpacity>
       </View>
 
@@ -104,12 +203,85 @@ export default function MatchScreen() {
           onFindGame={handleFindGame}
         />
 
-        <SquadMatchmakingSection />
+        {/* Create Challenge Section */}
+        <View style={[styles.section, { backgroundColor: colors.card }]}>
+          <View style={styles.sectionHeader}>
+            <Ionicons name="trophy" size={20} color={colors.primary} />
+            <Text style={[styles.sectionTitle, { color: colors.text, fontFamily: Fonts.bold }]}>
+              Challenges
+            </Text>
+          </View>
+          <TouchableOpacity
+            style={[styles.createChallengeBtn, { backgroundColor: colors.primary }]}
+            onPress={handleCreateChallenge}
+          >
+            <Ionicons name="add-circle" size={20} color={colors.liveText} />
+            <Text
+              style={[
+                styles.createChallengeBtnText,
+                { color: colors.liveText, fontFamily: Fonts.bold },
+              ]}
+            >
+              CREATE CHALLENGE
+            </Text>
+          </TouchableOpacity>
+          <Text
+            style={[
+              styles.createChallengeHint,
+              { color: colors.textMuted, fontFamily: Fonts.medium },
+            ]}
+          >
+            Book a court and challenge other players
+          </Text>
+        </View>
 
-        <FindSquadButton onPress={handleFindSquad} />
+        {/* Active Challenges */}
+        <View style={styles.challengesSection}>
+          <Text style={[styles.challengesHeader, { color: colors.text, fontFamily: Fonts.bold }]}>
+            Active Challenges
+          </Text>
+          <Text
+            style={[
+              styles.challengesSubheader,
+              { color: colors.textMuted, fontFamily: Fonts.medium },
+            ]}
+          >
+            {challenges.length} open challenge{challenges.length !== 1 ? 's' : ''}
+          </Text>
+        </View>
 
-        {SQUADS.map((squad) => (
-          <SquadCard key={squad.id} squad={squad} onAction={handleSquadAction} />
+        {loading && (
+          <Text style={[styles.loadingText, { color: colors.textMuted, fontFamily: Fonts.medium }]}>
+            Loading challenges...
+          </Text>
+        )}
+
+        {!loading && challenges.length === 0 && (
+          <View style={[styles.emptyState, { backgroundColor: colors.card }]}>
+            <Ionicons name="trophy-outline" size={48} color={colors.textMuted} />
+            <Text
+              style={[styles.emptyStateText, { color: colors.textMuted, fontFamily: Fonts.semibold }]}
+            >
+              No active challenges
+            </Text>
+            <Text
+              style={[
+                styles.emptyStateSubtext,
+                { color: colors.textMuted, fontFamily: Fonts.medium },
+              ]}
+            >
+              Create a challenge to get started
+            </Text>
+          </View>
+        )}
+
+        {challenges.map((challenge) => (
+          <ChallengeCard
+            key={challenge.matchId}
+            challenge={challenge}
+            onPress={() => handleOpenChallenge(challenge)}
+            colors={colors}
+          />
         ))}
       </ScrollView>
 
@@ -117,45 +289,85 @@ export default function MatchScreen() {
         visible={courtModalVisible}
         onClose={() => setCourtModalVisible(false)}
       />
+
+      {/* Leaderboard modal */}
+      <LeaderboardModal
+        visible={leaderboardVisible}
+        onClose={() => setLeaderboardVisible(false)}
+        colors={colors}
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
+  container: { flex: 1 },
   header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     paddingHorizontal: 20,
     paddingBottom: 20,
   },
-  logoContainer: {
-    width: 40,
-  },
+  logoContainer: { width: 40 },
   logo: {
     width: 40,
     height: 40,
     borderRadius: 20,
     borderWidth: 2,
-    alignItems: "center",
-    justifyContent: "center",
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: "700",
-    letterSpacing: 2,
-  },
+  headerTitle: { fontSize: 18, letterSpacing: 2 },
   settingsButton: {
     width: 40,
     height: 40,
-    alignItems: "center",
-    justifyContent: "center",
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  content: {
-    flex: 1,
-    paddingHorizontal: 12,
+  content: { flex: 1, paddingHorizontal: 12 },
+
+  // Create Challenge Section
+  section: {
+    borderRadius: 16,
+    padding: 16,
+    marginBottom: 16,
   },
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 12,
+  },
+  sectionTitle: { fontSize: 16 },
+  createChallengeBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 14,
+    borderRadius: 12,
+    marginBottom: 8,
+  },
+  createChallengeBtnText: { fontSize: 13, letterSpacing: 0.5 },
+  createChallengeHint: { fontSize: 11, textAlign: 'center' },
+
+  // Challenges List
+  challengesSection: { marginBottom: 16, paddingHorizontal: 4 },
+  challengesHeader: { fontSize: 18, marginBottom: 4 },
+  challengesSubheader: { fontSize: 13 },
+  loadingText: {
+    textAlign: 'center',
+    marginTop: 20,
+    fontSize: 14,
+  },
+  emptyState: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 48,
+    borderRadius: 16,
+    marginBottom: 16,
+  },
+  emptyStateText: { fontSize: 16, marginTop: 16 },
+  emptyStateSubtext: { fontSize: 13, marginTop: 4 },
 });
