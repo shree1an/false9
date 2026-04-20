@@ -11,6 +11,7 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+  url = env("DATABASE_URL")
 }
 
 model User {
@@ -36,8 +37,8 @@ model User {
 
   bookings     Booking[]
   matchPlayers MatchPlayer[]
-
   hostedMatches Match[]
+  reviews   Review[]
 
   // Squad info
   squadId   Int?
@@ -83,6 +84,7 @@ model Arena {
 
   users  User[]
   courts Court[]
+  reviews   Review[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -247,4 +249,16 @@ model Match {
   updatedAt      DateTime @updatedAt
 
   players        MatchPlayer[]
+}
+
+model Review {
+  reviewId  Int      @id @default(autoincrement())
+  arenaId   Int
+  arena     Arena    @relation(fields: [arenaId], references: [arenaId])
+  userId    Int
+  user      User     @relation(fields: [userId], references: [userId])
+  rating    Int?
+  comment   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }

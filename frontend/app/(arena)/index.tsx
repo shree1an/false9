@@ -1,13 +1,16 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useContext } from "react";
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useThemeColors } from "@/hooks/use-theme-color";
 import { Fonts } from "@/constants/theme";
 import HomeHeader from "@/components/home/HomeHeader";
+import ArenaReviews from "@/components/arena/ArenaReviews";
+import { AuthContext } from "@/context/AuthContext";
 import { getArenaBookings, updateBookingStatus } from "@/api/booking.api";
 
 export default function ArenaDashboard() {
   const C = useThemeColors();
+  const { user, arenaId } = useContext(AuthContext);
   const [bookings, setBookings] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedPeriod, setSelectedPeriod] = useState<'Weekly' | 'Monthly' | 'Yearly'>('Weekly');
@@ -28,25 +31,23 @@ export default function ArenaDashboard() {
   const handleStatus = async (bookingId: number, status: string) => {
     try {
       await updateBookingStatus(bookingId, status);
-      load(); // refresh
+      load();
     } catch (e: any) {
       console.log("Status error:", e.response?.data ?? e.message);
     }
   };
 
-  // Compute stats from real bookings
   const today = new Date().toDateString();
   const todayBookings = bookings.filter(b => {
     const bookingDate = new Date(b.bookingDate).toDateString();
     return bookingDate === today;
   });
-  
+
   const pendingBookings = bookings.filter(b => b.status === "PENDING");
   const approvedToday = todayBookings.filter(b => b.status === "APPROVED");
   const revenueToday = approvedToday.reduce((sum, b) => sum + (b.slot?.price ?? 0), 0);
   const courtsActive = [...new Set(bookings.map(b => b.slot?.court?.courtId).filter(id => id))].length;
 
-  // Weekly revenue calculation
   const getWeeklyRevenue = () => {
     const now = new Date();
     const weekDays = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
@@ -54,7 +55,6 @@ export default function ArenaDashboard() {
       MON: 0, TUE: 0, WED: 0, THU: 0, FRI: 0, SAT: 0, SUN: 0
     };
 
-    // Get current week's start (Monday)
     const currentDay = now.getDay();
     const mondayOffset = currentDay === 0 ? -6 : 1 - currentDay;
     const monday = new Date(now);
@@ -79,7 +79,6 @@ export default function ArenaDashboard() {
   const maxRevenue = Math.max(...Object.values(revenueByDay), 1);
   const totalWeeklyRevenue = Object.values(revenueByDay).reduce((sum, val) => sum + val, 0);
 
-  // Court revenue breakdown
   const courtRevenue = bookings
     .filter(b => b.status === 'APPROVED')
     .reduce((acc, b) => {
@@ -97,12 +96,10 @@ export default function ArenaDashboard() {
     .sort((a: any, b: any) => b.revenue - a.revenue)
     .slice(0, 3);
 
-  // Occupancy calculation
   const totalSlots = bookings.length;
   const bookedSlots = bookings.filter(b => b.status === 'APPROVED').length;
   const occupancyRate = totalSlots > 0 ? Math.round((bookedSlots / totalSlots) * 100) : 0;
 
-  // Peak time calculation
   const peakHour = bookings
     .filter(b => b.status === 'APPROVED')
     .reduce((acc, b) => {
@@ -112,9 +109,7 @@ export default function ArenaDashboard() {
     }, {} as { [key: string]: number });
 
   const peakTime = Object.entries(peakHour).sort((a: any, b: any) => b[1] - a[1])[0]?.[0] || '18';
-
-  // Average duration
-  const avgDuration = bookings.length > 0 ? 60 : 0; // Placeholder - could calculate from slot times
+  const avgDuration = bookings.length > 0 ? 60 : 0;
 
   if (loading) return <ActivityIndicator size="large" color={C.primary} style={{ flex: 1 }} />;
 
@@ -122,7 +117,7 @@ export default function ArenaDashboard() {
     <ScrollView contentContainerStyle={styles.container}>
       <HomeHeader />
 
-      {/* Alert Banner — only if pending */}
+      {/* Alert Banner */}
       {pendingBookings.length > 0 && (
         <View style={[styles.alertBox, { backgroundColor: C.cardAlt }]}>
           <Ionicons name="flash" size={18} color="#ffae00" />
@@ -203,7 +198,6 @@ export default function ArenaDashboard() {
               {b.status}
             </Text>
 
-            {/* Approve / Reject for PENDING */}
             {b.status === "PENDING" && (
               <View style={styles.actionRow}>
                 <TouchableOpacity
@@ -236,7 +230,6 @@ export default function ArenaDashboard() {
           Revenue & Analytics
         </Text>
 
-        {/* Period Selector */}
         <View style={styles.periodSelector}>
           {(['Weekly', 'Monthly', 'Yearly'] as const).map(period => (
             <TouchableOpacity
@@ -257,7 +250,6 @@ export default function ArenaDashboard() {
           ))}
         </View>
 
-        {/* Total Revenue Card */}
         <View style={[styles.revenueCard, { backgroundColor: C.card }]}>
           <View style={styles.revenueHeader}>
             <View>
@@ -276,9 +268,8 @@ export default function ArenaDashboard() {
             </View>
           </View>
 
-          {/* Bar Chart */}
           <View style={styles.chartContainer}>
-            {weekDays.map((day, index) => (
+            {weekDays.map((day) => (
               <View key={day} style={styles.barWrapper}>
                 <View style={styles.barContainer}>
                   <View
@@ -299,9 +290,7 @@ export default function ArenaDashboard() {
           </View>
         </View>
 
-        {/* Occupancy & Stats */}
         <View style={styles.statsGrid}>
-          {/* Occupancy Circle */}
           <View style={[styles.occupancyCard, { backgroundColor: C.card }]}>
             <Text style={[styles.occupancyLabel, { color: C.textMuted, fontFamily: Fonts.semibold }]}>
               ARENA OCCUPANCY
@@ -328,7 +317,6 @@ export default function ArenaDashboard() {
               </View>
             </View>
 
-            {/* Peak Time & Duration */}
             <View style={styles.miniStats}>
               <View style={[styles.miniStatCard, { backgroundColor: C.cardAlt }]}>
                 <Text style={[styles.miniStatLabel, { color: C.text, fontFamily: Fonts.semibold }]}>
@@ -350,7 +338,6 @@ export default function ArenaDashboard() {
           </View>
         </View>
 
-        {/* Revenue Per Court */}
         <View style={[styles.courtRevenueSection, { backgroundColor: C.card }]}>
           <Text style={[styles.courtRevenueTitle, { color: C.textMuted, fontFamily: Fonts.semibold }]}>
             REVENUE PER COURT
@@ -385,8 +372,10 @@ export default function ArenaDashboard() {
             </View>
           ))}
         </View>
-
       </View>
+
+      {/* ── Player Reviews ── */}
+      {arenaId && <ArenaReviews arenaId={arenaId} />}
 
     </ScrollView>
   );
@@ -412,9 +401,7 @@ const styles = StyleSheet.create({
     flexDirection: "row", flexWrap: "wrap",
     justifyContent: "space-between", marginBottom: 20,
   },
-  card: {
-    width: "48%", padding: 18, borderRadius: 16, marginBottom: 15,
-  },
+  card: { width: "48%", padding: 18, borderRadius: 16, marginBottom: 15 },
   cardValue: { fontSize: 22, marginTop: 10 },
   cardLabel: { marginTop: 5, fontSize: 12 },
   sectionHeader: { marginBottom: 12, marginTop: 8 },
@@ -434,8 +421,6 @@ const styles = StyleSheet.create({
   actionBtnText: { color: "#fff", fontSize: 11, letterSpacing: 0.5 },
   priceSection: { justifyContent: 'center', alignItems: 'flex-end' },
   price: { color: "#42cc62", fontSize: 16 },
-
-  // Analytics Styles
   analyticsSection: { marginTop: 32 },
   analyticsHeader: { fontSize: 22, marginBottom: 16 },
   periodSelector: { flexDirection: 'row', gap: 24, marginBottom: 20 },
@@ -453,7 +438,6 @@ const styles = StyleSheet.create({
   barContainer: { height: 120, width: '100%', justifyContent: 'flex-end', alignItems: 'center' },
   bar: { width: '60%', borderRadius: 8 },
   dayLabel: { fontSize: 10, marginTop: 8, letterSpacing: 0.5 },
-
   statsGrid: { marginBottom: 20 },
   occupancyCard: { padding: 20, borderRadius: 20 },
   occupancyLabel: { fontSize: 11, letterSpacing: 1, marginBottom: 20 },
@@ -467,7 +451,6 @@ const styles = StyleSheet.create({
   miniStatCard: { flex: 1, padding: 12, borderRadius: 12 },
   miniStatLabel: { fontSize: 10, letterSpacing: 0.8, marginBottom: 6 },
   miniStatValue: { fontSize: 18 },
-
   courtRevenueSection: { padding: 20, borderRadius: 20 },
   courtRevenueTitle: { fontSize: 11, letterSpacing: 1, marginBottom: 16 },
   courtItem: { flexDirection: 'row', alignItems: 'center', paddingVertical: 16, borderBottomWidth: 1, gap: 12 },

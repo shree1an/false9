@@ -8,8 +8,21 @@ export class CourtService {
   async getAllCourts() {
     return prisma.court.findMany({
       include: {
-        arena: true,
-        slots: true,
+        arena: {
+          include: { reviews: true },
+        },
+        slots: {
+          include: {
+            bookings: {
+              where: {
+                bookingDate: {
+                  gte: new Date(new Date().setHours(0, 0, 0, 0)),
+                  lte: new Date(new Date().setHours(23, 59, 59, 999)),
+                },
+              },
+            },
+          },
+        },
       },
       orderBy: { createdAt: 'asc' },
     });

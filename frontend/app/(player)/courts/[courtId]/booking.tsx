@@ -76,7 +76,6 @@ export default function BookingScreen({ courtId: courtIdProp, onSuccess }: Props
         const slotsRes = await getAvailableSlots(Number(courtId), dateString);
         setSlots(slotsRes.data);
 
-        // Auto-select first available (unbooked) slot
         const firstAvailable = slotsRes.data.find((s: SlotWithStatus) => !s.isBooked);
         if (firstAvailable) {
           setSelectedSlotId(firstAvailable.slotId);
@@ -111,7 +110,6 @@ export default function BookingScreen({ courtId: courtIdProp, onSuccess }: Props
       return;
     }
 
-    // Check if selected slot is booked
     const selectedSlot = slots.find(s => s.slotId === selectedSlotId);
     if (selectedSlot?.isBooked) {
       Alert.alert("Error", "This slot is no longer available");
@@ -123,17 +121,15 @@ export default function BookingScreen({ courtId: courtIdProp, onSuccess }: Props
 
       const dateString = selectedDate.toISOString().split("T")[0];
 
-      // 1. Book the slot with the date
       const res = await bookSlot(selectedSlotId, dateString);
       console.log("Booking response:", res.data);
 
-      // 2. Create a match linked to that slot
       const match = await matchAPI.createMatch({
         maxPlayers: 10,
         slotId: selectedSlotId,
         isPrivate: false,
         isSquadMatch: false,
-        userId: user?.id, 
+        userId: user?.id,
       });
       console.log("Match created:", match);
 
@@ -164,8 +160,8 @@ export default function BookingScreen({ courtId: courtIdProp, onSuccess }: Props
     <View style={{ flex: 1, backgroundColor: "transparent" }}>
       <ScrollView showsVerticalScrollIndicator={false}>
         <BookingImageSlider
-          images={court.images?.length > 0
-            ? court.images
+          images={court.courtImage?.length > 0
+            ? court.courtImage
             : [{ uri: "https://via.placeholder.com/400" }]}
         />
 
@@ -198,7 +194,9 @@ export default function BookingScreen({ courtId: courtIdProp, onSuccess }: Props
           disabled={!selectedSlotId || slots.find(s => s.slotId === selectedSlotId)?.isBooked}
         />
 
-        <BookingReviews total={court.reviewsCount ?? 0} />
+        {/* Use court.arenaId directly — no nested arena object */}
+        <BookingReviews arenaId={court.arenaId} />
+
       </ScrollView>
     </View>
   );
