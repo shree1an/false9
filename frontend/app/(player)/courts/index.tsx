@@ -7,6 +7,7 @@ import { useRouter } from "expo-router";
 import CourtCard, { Court } from "@/components/court/CourtCard";
 import { getAllCourts } from "@/api/court.api";
 import { getAvailableSlots } from "@/api/slot.api";
+import { formatLocalDateYYYYMMDD, getLocalSlotDateTime, isSameLocalDay } from "@/utils/date";
 
 export default function CourtsScreen() {
   const C = useThemeColors();
@@ -22,7 +23,8 @@ export default function CourtsScreen() {
   const loadCourts = async () => {
     try {
       const res = await getAllCourts();
-      const today = new Date().toISOString().split("T")[0]; // "2026-04-21"
+      const today = formatLocalDateYYYYMMDD(new Date()); // local date, avoids UTC offset issues
+      const now = new Date();
 
       // Fetch available slots for each court in parallel
       const mapped = await Promise.all(
@@ -41,8 +43,13 @@ export default function CourtsScreen() {
           try {
             const slotsRes = await getAvailableSlots(court.courtId, today);
             const allSlots = slotsRes.data ?? [];
-            
-            availableSlots = allSlots.filter((s: any) => s.isBooked === false);
+            // Only unbooked slots for TODAY (already server-filtered by date)
+            availableSlots = allSlots.filter((s: any) => {
+              if (s?.isBooked !== false) return false;
+              // For today only: hide slots whose start time already passed (local time)
+              const start = getLocalSlotDateTime(now, String(s.startTime ?? ""));
+              return !(isSameLocalDay(now, start) && now >= start);
+            });
           } catch {
             availableSlots = [];
           }
@@ -54,7 +61,12 @@ export default function CourtsScreen() {
             rating: avgRating,
             reviewCount: reviews.length,
             price: basePrice > 0 ? `Rs ${basePrice}/hr` : "Free",
-            image: { uri: "https://via.placeholder.com/400" },
+            image: {
+              uri:
+                court.arena?.bannerImage ||
+                court.arena?.arenaImages?.[0] ||
+                "https://via.placeholder.com/400",
+            },
             slots: availableSlots.map((s: any) => ({
               slotId: s.slotId,
               startTime: s.startTime,  // "09:00:00" format

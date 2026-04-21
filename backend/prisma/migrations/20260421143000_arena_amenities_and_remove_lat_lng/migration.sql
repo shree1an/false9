@@ -1,0 +1,5 @@
+-- AlterTable
+ALTER TABLE "Arena"
+DROP COLUMN IF EXISTS "latitude",
+DROP COLUMN IF EXISTS "longitude",
+ADD COLUMN IF NOT EXISTS "amenities" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[];

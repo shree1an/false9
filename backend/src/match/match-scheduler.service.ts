@@ -23,12 +23,31 @@ export class MatchSchedulerService {
             isNot: null,
           },
         },
-        include: {
+        select: {
+          matchId: true,
+          isPrivate: true,
+          isSquadMatch: true,
+          squadAId: true,
+          squadBId: true,
+          players: {
+            select: {
+              userId: true,
+              user: {
+                select: {
+                  squadId: true,
+                },
+              },
+            },
+          },
           slot: {
-            include: {
+            select: {
+              endTime: true,
               bookings: {
                 orderBy: { bookingDate: 'desc' },
                 take: 1,
+                select: {
+                  bookingDate: true,
+                },
               },
             },
           },
@@ -56,13 +75,58 @@ export class MatchSchedulerService {
 
       if (toComplete.length === 0) return;
 
-      await prisma.match.updateMany({
-        where: {
-          matchId: { in: toComplete },
-        },
-        data: {
-          status: MatchStatus.COMPLETED,
-        },
+      await prisma.$transaction(async (tx) => {
+        // Mark matches as completed
+        await tx.match.updateMany({
+          where: {
+            matchId: { in: toComplete },
+          },
+          data: {
+            status: MatchStatus.COMPLETED,
+          },
+        });
+
+        // Ranking rules:
+        // 1) Public lobby completed => each participant gets +1 matchesPlayed, +1 rankingPoints
+        // 2) If a squad member participated in any completed booked match => their squad gets +1 squadXP
+        // 3) If completed squad challenge (accepted/with both squads) => each involved squad gets +3 squadXP
+        const completedMatches = expiredMatches.filter((m) => toComplete.includes(m.matchId));
+
+        for (const match of completedMatches) {
+          if (!match.isPrivate) {
+            const userIds = Array.from(new Set(match.players.map((p) => p.userId)));
+            if (userIds.length > 0) {
+              await tx.user.updateMany({
+                where: { userId: { in: userIds } },
+                data: {
+                  matchesPlayed: { increment: 1 },
+                  rankingPoints: { increment: 1 },
+                },
+              });
+            }
+          }
+
+          if (match.isSquadMatch && match.squadAId && match.squadBId) {
+            await tx.squad.updateMany({
+              where: { squadId: { in: [match.squadAId, match.squadBId] } },
+              data: { squadXP: { increment: 3 } },
+            });
+          } else {
+            const squadIds = Array.from(
+              new Set(
+                match.players
+                  .map((p) => p.user?.squadId)
+                  .filter((id): id is number => typeof id === 'number')
+              )
+            );
+            if (squadIds.length > 0) {
+              await tx.squad.updateMany({
+                where: { squadId: { in: squadIds } },
+                data: { squadXP: { increment: 1 } },
+              });
+            }
+          }
+        }
       });
 
       this.logger.log(`Completed ${toComplete.length} expired match(es): ${toComplete.join(', ')}`);

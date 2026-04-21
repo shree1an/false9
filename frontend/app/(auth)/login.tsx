@@ -3,7 +3,7 @@ import {
   Alert,
 } from "react-native";
 import { router } from "expo-router";
-import { useState } from "react";
+import { useContext, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { login } from "../../api/auth.api";
 import AuthCard from "../../components/auth/AuthCard";
@@ -12,10 +12,12 @@ import PrimaryButton from "../../components/auth/PrimaryButton";
 import AuthInput from "../../components/auth/AuthInput";
 import AuthHeader from "../../components/auth/AuthHeader";
 import { useThemeColors } from "@/hooks/use-theme-color";
+import { AuthContext } from "@/context/AuthContext";
 
 export default function LoginScreen() {
 
   const C = useThemeColors();
+  const { setUser, setArenaId } = useContext(AuthContext);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -37,10 +39,14 @@ export default function LoginScreen() {
       console.log('LOGIN RESPONSE:', JSON.stringify(res.data));
       await AsyncStorage.setItem("token", token);
       await AsyncStorage.setItem("user", JSON.stringify(user));
+      setUser(user);
 
       // Only save arenaId for arena owners
       if (user.role === "ARENA_OWNER" && user.arenaId) {
         await AsyncStorage.setItem("arenaId", String(user.arenaId));
+        setArenaId(user.arenaId);
+      } else {
+        setArenaId(null);
       }
       
 

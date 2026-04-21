@@ -28,10 +28,12 @@ import BookingSurfaceType  from "@/components/booking/BookingSurfaceType";
 import BookingPriceSummary from "@/components/booking/BookingPriceSummary";
 import BookingReviews      from "@/components/booking/BookingReviews";
 import { matchAPI } from "@/api/match.api";
+import { formatLocalDateYYYYMMDD, getLocalSlotDateTime, isSameLocalDay } from "@/utils/date";
 
 type Props = {
   courtId?: string;
   onSuccess?: () => void;
+  createChallengeMode?: boolean;
 };
 
 interface SlotWithStatus {
@@ -43,7 +45,7 @@ interface SlotWithStatus {
   booking: any | null;
 }
 
-export default function BookingScreen({ courtId: courtIdProp, onSuccess }: Props) {
+export default function BookingScreen({ courtId: courtIdProp, onSuccess, createChallengeMode = false }: Props) {
   const C = useThemeColors();
   const { courtId: courtIdParam } = useLocalSearchParams<{ courtId: string }>();
   const courtId = courtIdProp ?? courtIdParam;
@@ -59,7 +61,7 @@ export default function BookingScreen({ courtId: courtIdProp, onSuccess }: Props
   const [booking, setBooking] = useState(false);
 
   // ── Private toggle ──
-  const [isPrivate, setIsPrivate] = useState(true); // default: private
+  const [isPrivate, setIsPrivate] = useState(!createChallengeMode);
 
   // ── Join code modal ──
   const [joinCode, setJoinCode] = useState<string | null>(null);
@@ -87,11 +89,19 @@ export default function BookingScreen({ courtId: courtIdProp, onSuccess }: Props
     const loadSlots = async () => {
       try {
         setSlotsLoading(true);
-        const dateString = selectedDate.toISOString().split("T")[0];
+        const dateString = formatLocalDateYYYYMMDD(selectedDate);
         const slotsRes = await getAvailableSlots(Number(courtId), dateString);
-        setSlots(slotsRes.data);
+        const all = slotsRes.data ?? [];
+        const now = new Date();
+        const filtered = all.filter((s: SlotWithStatus) => {
+          if (s?.isBooked) return false;
+          // If selected date is today, hide slots whose start time already passed.
+          const start = getLocalSlotDateTime(selectedDate, String(s.startTime ?? ""));
+          return !(isSameLocalDay(selectedDate, now) && now >= start);
+        });
+        setSlots(filtered);
 
-        const firstAvailable = slotsRes.data.find((s: SlotWithStatus) => !s.isBooked);
+        const firstAvailable = filtered.find((s: SlotWithStatus) => !s.isBooked);
         if (firstAvailable) {
           setSelectedSlotId(firstAvailable.slotId);
           setSelectedPrice(firstAvailable.price ?? 0);
@@ -133,16 +143,16 @@ export default function BookingScreen({ courtId: courtIdProp, onSuccess }: Props
     try {
       setBooking(true);
 
-      const dateString = selectedDate.toISOString().split("T")[0];
+      const dateString = formatLocalDateYYYYMMDD(selectedDate);
       const res = await bookSlot(selectedSlotId, dateString);
       console.log("Booking response:", res.data);
 
-      // Create match with isPrivate from toggle
+      // Challenge creation is always a public 5v5 squad match.
       const match = await matchAPI.createMatch({
         maxPlayers: 10,
         slotId: selectedSlotId,
-        isPrivate,           // ← controlled by toggle
-        isSquadMatch: false,
+        isPrivate: createChallengeMode ? false : isPrivate,
+        isSquadMatch: createChallengeMode,
         userId: user?.id,
       });
       console.log("Match created:", match);
@@ -178,9 +188,18 @@ export default function BookingScreen({ courtId: courtIdProp, onSuccess }: Props
     <View style={{ flex: 1, backgroundColor: "transparent" }}>
       <ScrollView showsVerticalScrollIndicator={false}>
         <BookingImageSlider
-          images={court.courtImage?.length > 0
-            ? court.courtImage
-            : [{ uri: "https://via.placeholder.com/400" }]}
+          images={(() => {
+            const raw: string[] = [
+              court?.arena?.bannerImage,
+              ...(Array.isArray(court?.arena?.arenaImages) ? court.arena.arenaImages : []),
+              ...(Array.isArray(court?.courtImage) ? court.courtImage : []),
+            ].filter((x: any) => typeof x === "string" && x.trim().length > 0);
+
+            const unique = Array.from(new Set(raw));
+            return unique.length > 0
+              ? unique.map((uri) => ({ uri }))
+              : [{ uri: "https://via.placeholder.com/400" }];
+          })()}
         />
 
         <BookingArenaInfo
@@ -206,41 +225,43 @@ export default function BookingScreen({ courtId: courtIdProp, onSuccess }: Props
         <BookingSurfaceType type={court.courtType} />
 
         {/* ── Private / Public Toggle ── */}
-        <View style={[styles.toggleCard, { backgroundColor: C.card, borderColor: C.border }]}>
-          <View style={styles.toggleLeft}>
-            <Ionicons
-              name={isPrivate ? "lock-closed" : "globe-outline"}
-              size={20}
-              color={isPrivate ? C.primary : C.textMuted}
-            />
-            <View>
-              <Text style={[styles.toggleTitle, { color: C.text }]}>
-                {isPrivate ? "Private Lobby" : "Public Lobby"}
-              </Text>
-              <Text style={[styles.toggleSub, { color: C.textMuted }]}>
-                {isPrivate
-                  ? "Only players with join code can enter"
-                  : "Anyone can find and join this lobby"}
-              </Text>
+        {!createChallengeMode && (
+          <View style={[styles.toggleCard, { backgroundColor: C.card, borderColor: C.border }]}>
+            <View style={styles.toggleLeft}>
+              <Ionicons
+                name={isPrivate ? "lock-closed" : "globe-outline"}
+                size={20}
+                color={isPrivate ? C.primary : C.textMuted}
+              />
+              <View>
+                <Text style={[styles.toggleTitle, { color: C.text }]}>
+                  {isPrivate ? "Private Lobby" : "Public Lobby"}
+                </Text>
+                <Text style={[styles.toggleSub, { color: C.textMuted }]}>
+                  {isPrivate
+                    ? "Only players with join code can enter"
+                    : "Anyone can find and join this lobby"}
+                </Text>
+              </View>
             </View>
-          </View>
 
-          <TouchableOpacity
-            onPress={() => setIsPrivate(v => !v)}
-            activeOpacity={0.8}
-            style={[
-              styles.toggleBtn,
-              { backgroundColor: isPrivate ? C.primary : C.cardAlt },
-            ]}
-          >
-            <View
+            <TouchableOpacity
+              onPress={() => setIsPrivate(v => !v)}
+              activeOpacity={0.8}
               style={[
-                styles.toggleKnob,
-                { transform: [{ translateX: isPrivate ? 20 : 0 }], backgroundColor: C.primaryDim },
+                styles.toggleBtn,
+                { backgroundColor: isPrivate ? C.primary : C.cardAlt },
               ]}
-            />
-          </TouchableOpacity>
-        </View>
+            >
+              <View
+                style={[
+                  styles.toggleKnob,
+                  { transform: [{ translateX: isPrivate ? 20 : 0 }], backgroundColor: C.primaryDim },
+                ]}
+              />
+            </TouchableOpacity>
+          </View>
+        )}
 
         <BookingPriceSummary
           price={selectedPrice}
@@ -271,13 +292,13 @@ export default function BookingScreen({ courtId: courtIdProp, onSuccess }: Props
               Booking Confirmed!
             </Text>
             <Text style={[styles.modalSub, { color: C.textMuted }]}>
-              {isPrivate
+              {!createChallengeMode && isPrivate
                 ? "Share this code with players you want to invite"
                 : "Your public lobby is live. Players can join directly."}
             </Text>
 
             {/* Join Code Box */}
-            {isPrivate && joinCode && (
+            {!createChallengeMode && isPrivate && joinCode && (
               <TouchableOpacity
                 style={[styles.codeBox, { backgroundColor: C.cardAlt, borderColor: C.primary }]}
                 onPress={() => {
@@ -292,7 +313,7 @@ export default function BookingScreen({ courtId: courtIdProp, onSuccess }: Props
             )}
 
             <Text style={[styles.codeTip, { color: C.textMuted }]}>
-              {isPrivate ? "Tap code to copy" : ""}
+              {!createChallengeMode && isPrivate ? "Tap code to copy" : ""}
             </Text>
 
             <TouchableOpacity

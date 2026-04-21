@@ -8,6 +8,7 @@ import {
   Dimensions,
   ActivityIndicator,
   Alert,
+  Image,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect } from "expo-router";
@@ -19,15 +20,6 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 
 const ACCENT = "#D4FF00";
 const { width } = Dimensions.get("window");
-
-const AMENITIES = [
-  { icon: "water-outline", label: "Showers" },
-  { icon: "shirt-outline", label: "Changing" },
-  { icon: "cafe-outline", label: "Café" },
-  { icon: "car-outline", label: "Parking" },
-  { icon: "medkit-outline", label: "First Aid" },
-  { icon: "tv-outline", label: "Screen" },
-];
 
 export default function ArenaProfileScreen() {
   const router = useRouter();
@@ -66,12 +58,12 @@ export default function ArenaProfileScreen() {
       </View>
     );
   }
+
   const logout = async () => {
     await AsyncStorage.removeItem("token");
     await AsyncStorage.removeItem("user");
     router.replace("/(auth)/login");
   };
-
 
   return (
     <View style={[styles.safe]}>
@@ -92,6 +84,9 @@ export default function ArenaProfileScreen() {
       <ScrollView showsVerticalScrollIndicator={false}>
         {/* Banner */}
         <View style={[styles.banner, { backgroundColor: C.card }]}>
+          {arena.bannerImage ? (
+            <Image source={{ uri: arena.bannerImage }} style={styles.bannerImage} resizeMode="cover" />
+          ) : null}
           <Text style={[styles.bannerWordmark, { color: C.text }]}>
             {arena.arenaName?.toUpperCase() ?? "AREN·A"}
           </Text>
@@ -184,15 +179,18 @@ export default function ArenaProfileScreen() {
                 AMENITIES
               </Text>
               <View style={styles.amenitiesGrid}>
-                {AMENITIES.map((a) => (
+                {(arena.amenities ?? []).map((amenity: string) => (
                   <View
-                    key={a.label}
+                    key={amenity}
                     style={[styles.amenityChip, { backgroundColor: C.card, borderColor: C.border }]}
                   >
-                    <Ionicons name={a.icon as any} size={20} color={ACCENT} />
-                    <Text style={[styles.amenityLabel, { color: C.text }]}>{a.label}</Text>
+                    <Ionicons name="checkmark-circle-outline" size={20} color={ACCENT} />
+                    <Text style={[styles.amenityLabel, { color: C.text }]}>{amenity}</Text>
                   </View>
                 ))}
+                {(!arena.amenities || arena.amenities.length === 0) && (
+                  <Text style={[styles.description, { color: C.textMuted }]}>No amenities added yet.</Text>
+                )}
               </View>
 
               <Text style={[styles.subHeading, { color: C.text, marginTop: 20 }]}>PRICING</Text>
@@ -222,6 +220,7 @@ export default function ArenaProfileScreen() {
                 </View>
               )}
 
+              {/* ── CONTACT ── */}
               <Text style={[styles.subHeading, { color: C.text, marginTop: 20 }]}>CONTACT</Text>
               {arena.arenaPhone && (
                 <View style={[styles.infoRow, { borderColor: C.border }]}>
@@ -240,6 +239,20 @@ export default function ArenaProfileScreen() {
                   <Ionicons name="navigate-outline" size={14} color={C.textMuted} />
                   <Text style={[styles.infoVal, { color: C.text }]}>{arena.location}</Text>
                 </View>
+              )}
+
+              {/* ── PHOTOS ── */}
+              <Text style={[styles.subHeading, { color: C.text, marginTop: 20 }]}>PHOTOS</Text>
+              {Array.isArray(arena.arenaImages) && arena.arenaImages.length > 0 ? (
+                <View style={styles.mediaGrid}>
+                  {arena.arenaImages.map((uri: string) => (
+                    <View key={uri} style={[styles.mediaItem, { borderColor: C.border }]}>
+                      <Image source={{ uri }} style={styles.mediaImage} resizeMode="cover" />
+                    </View>
+                  ))}
+                </View>
+              ) : (
+                <Text style={[styles.description, { color: C.textMuted }]}>No photos added yet.</Text>
               )}
             </>
           )}
@@ -309,8 +322,8 @@ export default function ArenaProfileScreen() {
         </View>
 
         {/* Logout Button */}
-        <TouchableOpacity 
-          style={[styles.logoutButton, { borderColor: C.border }]} 
+        <TouchableOpacity
+          style={[styles.logoutButton, { borderColor: C.border }]}
           onPress={logout}
         >
           <Ionicons name="log-out-outline" size={20} color={C.text} />
@@ -351,6 +364,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 16,
+  },
+  bannerImage: {
+    position: "absolute",
+    width: "100%",
+    height: "100%",
   },
   bannerWordmark: { fontSize: 28, fontWeight: "900", letterSpacing: 4 },
   bannerBadge: {
@@ -421,6 +439,25 @@ const styles = StyleSheet.create({
   peakRow: { flexDirection: "row", alignItems: "center", gap: 6, flex: 1 },
   activeBadge: { borderRadius: 4, paddingHorizontal: 5, paddingVertical: 2 },
   activeBadgeText: { fontSize: 8, fontWeight: "900", color: "#000", letterSpacing: 0.8 },
+  // ── Media Gallery ──
+  mediaGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 10,
+    marginBottom: 20,
+  },
+  mediaItem: {
+    width: "47%",
+    aspectRatio: 1.4,
+    borderRadius: 10,
+    borderWidth: 1,
+    overflow: "hidden",
+  },
+  mediaImage: {
+    width: "100%",
+    height: "100%",
+  },
+  // ── Reviews ──
   ratingOverview: { flexDirection: "row", alignItems: "center", gap: 16, marginBottom: 20 },
   bigRating: { fontSize: 52, fontWeight: "900" },
   starsRow: { flexDirection: "row", gap: 2, marginBottom: 4 },
@@ -446,6 +483,7 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     borderRadius: 8,
     borderWidth: 1,
+    marginHorizontal: 20,
     marginBottom: 32,
     gap: 8,
   },

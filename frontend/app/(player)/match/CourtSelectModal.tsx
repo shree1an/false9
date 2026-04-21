@@ -13,9 +13,10 @@ import BookingScreen from "@/app/(player)/courts/[courtId]/booking";
 type Props = {
   visible: boolean;
   onClose: () => void;
+  createChallengeMode?: boolean;
 };
 
-export default function CourtSelectModal({ visible, onClose }: Props) {
+export default function CourtSelectModal({ visible, onClose, createChallengeMode = false }: Props) {
   const colors = useThemeColors();
   const [searchQuery, setSearchQuery]     = useState("");
   const [courts, setCourts]               = useState<Court[]>([]);
@@ -34,7 +35,12 @@ export default function CourtSelectModal({ visible, onClose }: Props) {
         location: court.arena?.location || "Unknown",
         rating: court.arena?.rating || 0,
         price: court.slots?.[0]?.price ? `Rs ${court.slots[0].price}/hr` : "Rs 0/hr",
-        image: { uri: "https://via.placeholder.com/400" },
+        image: {
+          uri:
+            court.arena?.bannerImage ||
+            court.arena?.arenaImages?.[0] ||
+            "https://via.placeholder.com/400",
+        },
         slots: court.slots
           ?.filter((s: any) => new Date(s.startTime).toDateString() === todayStr)
           .map((s: any) => ({
@@ -91,7 +97,7 @@ export default function CourtSelectModal({ visible, onClose }: Props) {
             )}
             <View>
               <Text style={[styles.label, { color: colors.textMuted, fontFamily: Fonts.semibold }]}>
-                {selectedCourtId ? "BOOK ARENA" : "CREATE GAME"}
+                {selectedCourtId ? "BOOK ARENA" : createChallengeMode ? "CREATE CHALLENGE" : "CREATE GAME"}
               </Text>
               <Text style={[styles.title, { color: colors.text, fontFamily: Fonts.bold }]}>
                 {selectedCourtId ? "BOOKING" : "SELECT ARENA"}
@@ -154,7 +160,11 @@ export default function CourtSelectModal({ visible, onClose }: Props) {
           </>
         ) : (
           // Reuse BookingScreen directly, passing courtId as a param override
-          <BookingScreen courtId={selectedCourtId} onSuccess={handleClose} />
+          <BookingScreen
+            courtId={selectedCourtId}
+            onSuccess={handleClose}
+            createChallengeMode={createChallengeMode}
+          />
         )}
 
       </View>

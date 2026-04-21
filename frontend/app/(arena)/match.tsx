@@ -92,10 +92,14 @@ export default function MatchScreen() {
               </View>
               <View style={[styles.statusBadge, { backgroundColor: C.cardAlt }]}>
                 <Text style={[styles.statusText, { color: C.textMuted, fontFamily: Fonts.semibold }]}>
-                  RESULT PENDING
+                  {match.status}
                 </Text>
               </View>
             </View>
+
+            <Text style={[styles.declareTitle, { color: C.text, fontFamily: Fonts.semibold }]}>
+              Declare Winner
+            </Text>
 
             {/* Squads Section */}
             <View style={styles.squadsContainer}>
@@ -116,7 +120,7 @@ export default function MatchScreen() {
                   )}
                 >
                   <Text style={[styles.winButtonText, { color: C.text, fontFamily: Fonts.bold }]}>
-                    WIN SELECTION
+                    DECLARE WINNER
                   </Text>
                 </TouchableOpacity>
               </View>
@@ -147,7 +151,7 @@ export default function MatchScreen() {
                   )}
                 >
                   <Text style={[styles.winButtonText, { color: C.text, fontFamily: Fonts.bold }]}>
-                    WIN SELECTION
+                    DECLARE WINNER
                   </Text>
                 </TouchableOpacity>
               </View>
@@ -189,6 +193,7 @@ const styles = StyleSheet.create({
   statusBadge: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8 },
   statusText: { fontSize: 10, letterSpacing: 0.8 },
   squadsContainer: { flexDirection: 'row', gap: 12, marginBottom: 16 },
+  declareTitle: { fontSize: 13, marginBottom: 12, letterSpacing: 0.2 },
   squadCard: { flex: 1, padding: 16, borderRadius: 16, alignItems: 'center' },
   squadLabel: { fontSize: 10, letterSpacing: 1, marginBottom: 8 },
   squadName: { fontSize: 16, textAlign: 'center', marginBottom: 16, minHeight: 44 },

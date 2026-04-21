@@ -72,7 +72,7 @@ export default function LobbyRoomCard({ lobby, onJoin, isJoined = false }: Props
               <Text style={[styles.metaText, { color: C.textMuted }]}>{lobby.gameMode}</Text>
             </View>
             <View style={styles.metaItem}>
-              <Ionicons name="trophy-outline" size={14} color={C.textMuted} />
+              <Ionicons name="clipboard-outline" size={14} color={C.textMuted} />
               <Text style={[styles.metaText, { color: C.textMuted }]}>{lobby.rank}</Text>
             </View>
           </View>
@@ -97,7 +97,7 @@ export default function LobbyRoomCard({ lobby, onJoin, isJoined = false }: Props
               activeOpacity={0.8}
             >
               <Text style={[styles.joinText, { color: "#000" }]}>
-                {isJoined ? "VIEW" : "JOIN"}
+                {isJoined ? "JOINED" : "JOIN"}
               </Text>
             </TouchableOpacity>
           )}

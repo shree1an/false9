@@ -215,9 +215,10 @@ export class SquadService {
       .map(s => ({
         squadId: s.squadId,
         squadName: s.squadName,
-        memberCount: s.users.length
+        memberCount: s.users.length,
+        squadXP: s.squadXP
       }))
-      .sort((a, b) => b.memberCount - a.memberCount);
+      .sort((a, b) => b.squadXP - a.squadXP || b.memberCount - a.memberCount);
   }
 
   async getNationalLeaderboard() {
@@ -230,9 +231,10 @@ export class SquadService {
       .map(s => ({
         squadId: s.squadId,
         squadName: s.squadName,
-        memberCount: s.users.length
+        memberCount: s.users.length,
+        squadXP: s.squadXP
       }))
-      .sort((a, b) => b.memberCount - a.memberCount);
+      .sort((a, b) => b.squadXP - a.squadXP || b.memberCount - a.memberCount);
   }
 
 

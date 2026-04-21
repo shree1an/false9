@@ -38,6 +38,9 @@ export class CourtService {
   async getCourtbyId(courtId: number) {
     const court = await prisma.court.findUnique({
       where: { courtId },
+      include: {
+        arena: true,
+      },
     });
 
     if (!court) throw new NotFoundException(`Court #${courtId} not found`);

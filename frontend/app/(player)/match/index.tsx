@@ -5,6 +5,7 @@ import { useThemeColors } from "@/hooks/use-theme-color";
 import { Fonts } from "@/constants/theme";
 import { Ionicons } from "@expo/vector-icons";
 import { matchAPI } from "@/api/match.api";
+import { getUserSquad } from "@/api/squad.api";
 import { AuthContext } from "@/context/AuthContext";
 import MatchMenuSection from "@/components/match/MatchMenuSection";
 import ChallengeCard, { Challenge } from "@/components/match/ChallengeCard";
@@ -18,6 +19,7 @@ export default function MatchScreen() {
   const [courtModalVisible, setCourtModalVisible] = useState(false);
   const [createChallengeMode, setCreateChallengeMode] = useState(false);
   const [challenges, setChallenges] = useState<Challenge[]>([]);
+  const [myMatch, setMyMatch] = useState<Challenge | null>(null);
   const [loading, setLoading] = useState(false);
 
   const loadChallenges = async () => {
@@ -38,6 +40,7 @@ export default function MatchScreen() {
         // FIX 3a: Map courtName from the API response
         courtName: m.courtName,
         isSquadMatch: m.isSquadMatch,
+        players: m.players ?? [],
         squadA: m.squadAId
           ? {
               squadId: m.squadAId,
@@ -61,7 +64,23 @@ export default function MatchScreen() {
         ...res.publicLobbies.map(mapToChallenge),
       ];
 
-      setChallenges(allChallenges);
+      const active5v5Challenges = allChallenges.filter(
+        (m) =>
+          m.isSquadMatch === true &&
+          m.maxPlayers === 10 &&
+          (m.status === 'WAITING' || m.status === 'FULL')
+      );
+
+      const pinned = active5v5Challenges.find((m: any) =>
+        m.players?.some((p: any) => p.userId === user?.id)
+      ) ?? null;
+
+      setMyMatch(pinned);
+      setChallenges(
+        pinned
+          ? active5v5Challenges.filter((m) => m.matchId !== pinned.matchId)
+          : active5v5Challenges
+      );
     } catch (e: any) {
       console.error('Load challenges error:', e);
     } finally {
@@ -70,8 +89,10 @@ export default function MatchScreen() {
   };
 
   useEffect(() => {
-    loadChallenges();
-  }, []);
+    if (user?.id) {
+      loadChallenges();
+    }
+  }, [user?.id]);
 
   const handleEnterCode = async (code: string) => {
     if (!code.trim()) {
@@ -97,40 +118,18 @@ export default function MatchScreen() {
     setCourtModalVisible(true);
   };
 
-  const handleCreateChallenge = () => {
-    setCreateChallengeMode(true);
-    setCourtModalVisible(true);
-  };
-
-  const handleCourtSelected = async (courtId: number, slotId: number, maxPlayers: number) => {
+  const handleCreateChallenge = async () => {
     try {
-      // FIX 4: Differentiate the two modes rather than calling identical code.
-      // Challenge mode creates a public non-private match;
-      // regular game mode creates a private match for the host's own lobby.
-      if (createChallengeMode) {
-        await matchAPI.createMatch({
-          maxPlayers,
-          slotId,
-          isPrivate: false,
-          isSquadMatch: false,
-          userId: user?.id,
-        });
-        Alert.alert('Success', 'Challenge created and court booked!');
-      } else {
-        await matchAPI.createMatch({
-          maxPlayers,
-          slotId,
-          isPrivate: true,
-          isSquadMatch: false,
-          userId: user?.id,
-        });
-        Alert.alert('Success', 'Game created!');
+      const squadRes = await getUserSquad();
+      const members = squadRes?.data?.members ?? [];
+      if (members.length < 5) {
+        Alert.alert('Squad requirement', 'You need at least 5 squad members to create a challenge.');
+        return;
       }
-
-      setCourtModalVisible(false);
-      loadChallenges();
-    } catch (e: any) {
-      Alert.alert('Error', e.response?.data?.message ?? 'Failed to create');
+      setCreateChallengeMode(true);
+      setCourtModalVisible(true);
+    } catch {
+      Alert.alert('Squad requirement', 'You need to be in a squad with at least 5 members to create a challenge.');
     }
   };
 
@@ -246,7 +245,7 @@ export default function MatchScreen() {
               { color: colors.textMuted, fontFamily: Fonts.medium },
             ]}
           >
-            {challenges.length} open challenge{challenges.length !== 1 ? 's' : ''}
+            {challenges.length + (myMatch ? 1 : 0)} open challenge{challenges.length + (myMatch ? 1 : 0) !== 1 ? 's' : ''}
           </Text>
         </View>
 
@@ -256,7 +255,7 @@ export default function MatchScreen() {
           </Text>
         )}
 
-        {!loading && challenges.length === 0 && (
+        {!loading && challenges.length === 0 && !myMatch && (
           <View style={[styles.emptyState, { backgroundColor: colors.card }]}>
             <Ionicons name="trophy-outline" size={48} color={colors.textMuted} />
             <Text
@@ -275,6 +274,16 @@ export default function MatchScreen() {
           </View>
         )}
 
+        {myMatch && (
+          <ChallengeCard
+            key={`your-match-${myMatch.matchId}`}
+            challenge={myMatch}
+            onPress={() => handleOpenChallenge(myMatch)}
+            colors={colors}
+            isYourMatch
+          />
+        )}
+
         {challenges.map((challenge) => (
           <ChallengeCard
             key={challenge.matchId}
@@ -287,7 +296,11 @@ export default function MatchScreen() {
 
       <CourtSelectModal
         visible={courtModalVisible}
-        onClose={() => setCourtModalVisible(false)}
+        onClose={() => {
+          setCourtModalVisible(false);
+          loadChallenges();
+        }}
+        createChallengeMode={createChallengeMode}
       />
 
       {/* Leaderboard modal */}

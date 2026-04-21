@@ -136,10 +136,9 @@ export class AuthService {
         arenaName: dto.arenaName,
         location: dto.location,
         address: dto.address,
-        latitude: dto.latitude,
-        longitude: dto.longitude,
         description: dto.description,
-        arenaPhone: dto.arenaPhone,
+        arenaPhone: dto.arenaPhone != null ? String(dto.arenaPhone) : null,
+        amenities: dto.amenities ?? [],
       },
     });
 

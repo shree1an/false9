@@ -1,32 +1,83 @@
-import React from "react";
-import { View, Text, StyleSheet } from "react-native";
+import React, { useEffect, useMemo, useState } from "react";
+import { View, Text, StyleSheet, ActivityIndicator } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useThemeColors } from "@/hooks/use-theme-color";
-
-const MATCHES = [
-  { id: "1", day: "OCT", date: "24", opponent: "Shadow Warriors", time: "19:00", venue: "WEST SIDE HUB" },
-  { id: "2", day: "OCT", date: "28", opponent: "Elite 11",        time: "21:30", venue: "DOWNTOWN ARENA" },
-];
+import { getMyBookings } from "@/api/booking.api";
+import { getLocalSlotDateTime } from "@/utils/date";
 
 export default function UpcomingMatches() {
   const C = useThemeColors();
+  const [loading, setLoading] = useState(true);
+  const [bookings, setBookings] = useState<any[]>([]);
+
+  useEffect(() => {
+    const load = async () => {
+      try {
+        setLoading(true);
+        const res = await getMyBookings();
+        setBookings(res.data ?? []);
+      } catch (e: any) {
+        console.log("Upcoming matches error:", e.response?.data ?? e.message);
+        setBookings([]);
+      } finally {
+        setLoading(false);
+      }
+    };
+    load();
+  }, []);
+
+  const upcoming = useMemo(() => {
+    const now = new Date();
+    return (bookings ?? [])
+      .filter((b) => {
+        if (!b?.bookingDate || !b?.slot?.startTime) return false;
+        if (b.status === "REJECTED" || b.status === "CANCELLED") return false;
+        const start = getLocalSlotDateTime(new Date(b.bookingDate), b.slot.startTime);
+        return start > now;
+      })
+      .sort((a, b) => {
+        const aStart = getLocalSlotDateTime(new Date(a.bookingDate), a.slot.startTime).getTime();
+        const bStart = getLocalSlotDateTime(new Date(b.bookingDate), b.slot.startTime).getTime();
+        return aStart - bStart;
+      })
+      // First upcoming item is reserved for NextMatchCard.
+      .slice(1, 5);
+  }, [bookings]);
 
   return (
     <View style={styles.section}>
       <Text style={[styles.sectionLabel, { color: C.textLabel }]}>UPCOMING MATCHES</Text>
-      {MATCHES.map((m) => (
-        <View key={m.id} style={[styles.row, { backgroundColor: C.card, borderColor: C.border }]}>
-          <View style={[styles.dateBadge, { backgroundColor: C.cardAlt, borderColor: C.border }]}>
-            <Text style={[styles.month, { color: C.textMuted }]}>{m.day}</Text>
-            <Text style={[styles.day, { color: C.text }]}>{m.date}</Text>
-          </View>
-          <View style={styles.details}>
-            <Text style={[styles.opponent, { color: C.text }]}>Vs {m.opponent}</Text>
-            <Text style={[styles.venueLine, { color: C.textMuted }]}>{m.time} • {m.venue}</Text>
-          </View>
-          <Ionicons name="ellipsis-vertical" size={18} color={C.textMuted} />
-        </View>
-      ))}
+      {loading ? (
+        <ActivityIndicator color={C.primary} />
+      ) : upcoming.length === 0 ? (
+        <Text style={{ color: C.textMuted }}>No upcoming matches.</Text>
+      ) : (
+        upcoming.map((b) => {
+          const start = getLocalSlotDateTime(new Date(b.bookingDate), b.slot.startTime);
+          const day = start.toLocaleDateString([], { day: "2-digit" });
+          const month = start.toLocaleDateString([], { month: "short" }).toUpperCase();
+          const time = start.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+          const venue = b?.slot?.court?.courtName ?? "Court";
+          const arena = b?.slot?.court?.arena?.arenaName ?? "Arena";
+          const location = b?.slot?.court?.arena?.location ?? "Location";
+          return (
+            <View key={b.bookingId} style={[styles.row, { backgroundColor: C.card, borderColor: C.border }]}>
+              <View style={[styles.dateBadge, { backgroundColor: C.cardAlt, borderColor: C.border }]}>
+                <Text style={[styles.month, { color: C.textMuted }]}>{month}</Text>
+                <Text style={[styles.day, { color: C.text }]}>{day}</Text>
+              </View>
+              <View style={styles.details}>
+                <Text style={[styles.opponent, { color: C.text }]} numberOfLines={1}>
+                  {arena}
+                </Text>
+                <Text style={[styles.venueLine, { color: C.textMuted }]} numberOfLines={1}>
+                  {time} • {venue} • {location}
+                </Text>
+              </View>
+            </View>
+          );
+        })
+      )}
     </View>
   );
 }

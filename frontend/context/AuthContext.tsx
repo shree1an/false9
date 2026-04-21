@@ -31,6 +31,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    if (user?.role === "ARENA_OWNER" && user.arenaId != null) {
+      setArenaId(user.arenaId);
+    } else {
+      setArenaId(null);
+    }
+  }, [user]);
+
+  useEffect(() => {
     const checkToken = async () => {
       const token = await AsyncStorage.getItem("token");
       const userStr = await AsyncStorage.getItem("user");

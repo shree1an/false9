@@ -1,35 +1,50 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { View, Text, StyleSheet, ActivityIndicator } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { useThemeColors } from "@/hooks/use-theme-color";
 import { getMyBookings } from "@/api/booking.api";
+import { getLocalSlotDateTime } from "@/utils/date";
 
 export default function NextMatchCard() {
   const C = useThemeColors();
-  const [booking, setBooking] = useState<any>(null);
+  const [bookings, setBookings] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    getMyBookings()
-      .then(res => {
-        const next = res.data.find((b: any) =>
-          new Date(b.slot.startTime) > new Date() &&
-          ["PENDING", "APPROVED"].includes(b.status)
-        );
-        setBooking(next ?? null);
-      })
-      .catch(e => console.log("NextMatch error:", e.response?.data ?? e.message))
-      .finally(() => setLoading(false));
+    (async () => {
+      try {
+        setLoading(true);
+        const res = await getMyBookings();
+        setBookings(res.data ?? []);
+      } catch (e: any) {
+        console.log("NextMatch error:", e.response?.data ?? e.message);
+        setBookings([]);
+      } finally {
+        setLoading(false);
+      }
+    })();
   }, []);
 
+  const next = useMemo(() => {
+    const now = new Date();
+    return (bookings ?? [])
+      .filter((b) => {
+        if (!b?.bookingDate || !b?.slot?.startTime) return false;
+        if (b.status === "REJECTED" || b.status === "CANCELLED") return false;
+        const start = getLocalSlotDateTime(new Date(b.bookingDate), b.slot.startTime);
+        return start > now;
+      })
+      .sort((a, b) => {
+        const aStart = getLocalSlotDateTime(new Date(a.bookingDate), a.slot.startTime).getTime();
+        const bStart = getLocalSlotDateTime(new Date(b.bookingDate), b.slot.startTime).getTime();
+        return aStart - bStart;
+      })[0] ?? null;
+  }, [bookings]);
+
   if (loading) return <ActivityIndicator color={C.primary} style={{ marginBottom: 20 }} />;
-  if (!booking) return null;
+  if (!next) return null;
 
-  const slot = booking.slot;
-  const court = slot.court;
-  const arena = court.arena;
+  const startTime = getLocalSlotDateTime(new Date(next.bookingDate), next.slot.startTime);
 
-  const startTime = new Date(slot.startTime);
   const msUntil = startTime.getTime() - Date.now();
   const hoursUntil = Math.floor(msUntil / 3600000);
   const minutesUntil = Math.floor((msUntil % 3600000) / 60000);
@@ -52,7 +67,9 @@ export default function NextMatchCard() {
         </View>
       </View>
 
-      <Text style={[styles.venue, { color: C.text }]}>Arena: {arena.arenaName}</Text>
+      <Text style={[styles.venue, { color: C.text }]}>
+        {next?.slot?.court?.arena?.arenaName ? `Arena: ${next.slot.court.arena.arenaName}` : "Your upcoming booking"}
+      </Text>
 
       <View style={styles.bottomRow}>
         <View>
@@ -63,17 +80,17 @@ export default function NextMatchCard() {
         <View style={styles.matchInfo}>
           <View style={[
             styles.statusBadge,
-            { backgroundColor: booking.status === "APPROVED" ? "#22c55e22" : "#f59e0b22" }
+            { backgroundColor: next.status === "APPROVED" ? "#22c55e22" : "#f59e0b22" }
           ]}>
             <Text style={{
               fontSize: 10, fontWeight: "800",
-              color: booking.status === "APPROVED" ? "#22c55e" : "#f59e0b"
+              color: next.status === "APPROVED" ? "#22c55e" : "#f59e0b"
             }}>
-              {booking.status}
+              {next.status}
             </Text>
           </View>
           <Text style={[styles.matchMeta, { color: C.textMuted }]}>
-            {court.courtName} • {court.courtType ?? "5v5"}
+            {next?.slot?.court?.courtName ?? "Court"} • Booking #{next.bookingId ?? "-"}
           </Text>
         </View>
       </View>

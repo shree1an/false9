@@ -20,6 +20,8 @@ export const arenaAPI = {
     isPeakPricingActive?: boolean;
     cancellationRule?: string;
     bannerImage?: string;
+    amenities?: string[];
+    arenaImages?: string[];
   }) => {
     const res = await api.patch("/arena/profile", data);
     return res.data;

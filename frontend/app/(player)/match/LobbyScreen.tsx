@@ -42,7 +42,7 @@ function mapMatchToLobby(match: Match) {
     id: match.matchId.toString(),
     name: match.hostName ? `${match.hostName}'s Match` : `Match #${match.matchId}`,
     gameMode: `${match.maxPlayers / 2}V${match.maxPlayers / 2}`,
-    rank: match.isSquadMatch ? "SQUAD" : "UNRANKED",
+    rank: match.status === "CONFIRMED" ? "CONFIRMED" : "PENDING",
     currentPlayers: match.currentPlayers,
     maxPlayers: match.maxPlayers,
     status:

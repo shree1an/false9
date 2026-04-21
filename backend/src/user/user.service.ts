@@ -56,6 +56,8 @@ export class UserService {
         profileImage: true,
         position: true,
         skillTags: true,
+        matchesPlayed: true,
+        rankingPoints: true,
         role: true,
         squadRole: true,
         squad: {

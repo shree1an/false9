@@ -11,6 +11,7 @@ export type Court = {
   reviewCount: number;
   price: string;
   image: ImageSourcePropType;
+  imageUrl?: string;
   slots: {
     slotId: number;
     startTime: string;
@@ -37,7 +38,11 @@ export default function CourtCard({ court, onBook }: { court: Court; onBook?: ()
 
       {/* Image + Price Badge */}
       <View style={[styles.imageWrap, { borderBottomWidth: 1, borderColor: C.border }]}>
-        <Image source={court.image} style={styles.image} resizeMode="cover" />
+        <Image
+          source={court.imageUrl ? { uri: court.imageUrl } : court.image}
+          style={styles.image}
+          resizeMode="cover"
+        />
         <View style={[styles.priceBadge, { backgroundColor: C.primary }]}>
           <Text style={[styles.priceText, { color: C.liveText }]}>{court.price}</Text>
         </View>

@@ -1,0 +1,3 @@
+-- AlterTable
+ALTER TABLE "Arena"
+ADD COLUMN IF NOT EXISTS "arenaImages" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[];

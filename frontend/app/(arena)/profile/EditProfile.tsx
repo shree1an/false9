@@ -9,12 +9,15 @@ import {
   Switch,
   Alert,
   ActivityIndicator,
+  Image,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useThemeColors } from "@/hooks/use-theme-color";
 import { Fonts } from "@/constants/theme";
 import { arenaAPI } from "@/api/arena.api";
 import { useRouter } from "expo-router";
+import { DEFAULT_AMENITIES, NEPAL_LOCATIONS } from "@/constants/arena-options";
+import * as ImagePicker from "expo-image-picker";
 
 const ACCENT = "#D4FF00";
 
@@ -171,6 +174,10 @@ export default function EditArenaScreen() {
   const [slotDuration, setSlotDuration]   = useState("60 mins");
   const [cancellationRule, setCancellationRule] = useState("Flexible");
   const [activeDropdown, setActiveDropdown]     = useState<string | null>(null);
+  const [amenities, setAmenities]         = useState<string[]>([]);
+  const [newAmenity, setNewAmenity]       = useState("");
+  const [bannerImage, setBannerImage]     = useState("");
+  const [arenaImages, setArenaImages]     = useState<string[]>([]);
   const [loading, setLoading]             = useState(true);
   const [saving, setSaving]               = useState(false);
 
@@ -191,6 +198,9 @@ export default function EditArenaScreen() {
       setPeakPricing(data.peakPricing?.toString() || "");
       setPeakActive(data.isPeakPricingActive || false);
       setCancellationRule(data.cancellationRule || "Flexible");
+      setAmenities(Array.isArray(data.amenities) ? data.amenities : []);
+      setBannerImage(data.bannerImage || "");
+      setArenaImages(Array.isArray(data.arenaImages) ? data.arenaImages : []);
     } catch (e: any) {
       Alert.alert("Error", "Failed to load arena profile: " + (e.response?.data?.message || e.message));
     } finally {
@@ -211,6 +221,9 @@ export default function EditArenaScreen() {
         peakPricing: peakPricing ? parseFloat(peakPricing) : undefined,
         isPeakPricingActive: peakActive,
         cancellationRule,
+        amenities,
+        bannerImage,
+        arenaImages,
       });
       Alert.alert("Success", "Arena profile updated successfully!");
       router.back();
@@ -229,6 +242,44 @@ export default function EditArenaScreen() {
     if (id === "closing")  setClosingTime(val);
     if (id === "slot")     setSlotDuration(val);
     if (id === "cancel")   setCancellationRule(val);
+    if (id === "location") setLocation(val);
+  };
+
+  const toggleAmenity = (value: string) => {
+    setAmenities((prev) =>
+      prev.includes(value) ? prev.filter((item) => item !== value) : [...prev, value]
+    );
+  };
+
+  const handleAddAmenity = () => {
+    const trimmed = newAmenity.trim();
+    if (!trimmed) return;
+    if (!amenities.includes(trimmed)) {
+      setAmenities((prev) => [...prev, trimmed]);
+    }
+    setNewAmenity("");
+  };
+
+  const pickSingleImage = async (onPick: (uri: string) => void) => {
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) {
+      Alert.alert("Permission required", "Please allow photo library access to pick images.");
+      return;
+    }
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: "images",
+      allowsEditing: true,
+      quality: 0.8,
+    });
+    if (!result.canceled) {
+      onPick(result.assets[0].uri);
+    }
+  };
+
+  const pickGalleryImage = async () => {
+    await pickSingleImage((uri) => {
+      setArenaImages((prev) => (prev.includes(uri) ? prev : [...prev, uri]));
+    });
   };
 
   return (
@@ -261,27 +312,34 @@ export default function EditArenaScreen() {
 
             <TouchableOpacity
               style={[styles.bannerContainer, { backgroundColor: C.card, borderColor: C.border }]}
+              onPress={() => pickSingleImage(setBannerImage)}
             >
-              <View style={styles.bannerInner}>
-                <Text style={[styles.bannerTitle, { color: C.text }]}>
-                  {arenaName.toUpperCase() || "AREN·A"}
-                </Text>
-                <View style={styles.bannerCameraRow}>
-                  <Ionicons name="camera-outline" size={16} color={ACCENT} />
-                  <Text style={[styles.bannerCta, { color: ACCENT }]}>UPDATE ARENA BANNER</Text>
+              {bannerImage ? (
+                <Image source={{ uri: bannerImage }} style={styles.bannerImagePreview} resizeMode="cover" />
+              ) : (
+                <View style={styles.bannerInner}>
+                  <Text style={[styles.bannerTitle, { color: C.text }]}>
+                    {arenaName.toUpperCase() || "AREN·A"}
+                  </Text>
+                  <View style={styles.bannerCameraRow}>
+                    <Ionicons name="camera-outline" size={16} color={ACCENT} />
+                    <Text style={[styles.bannerCta, { color: ACCENT }]}>UPDATE ARENA BANNER</Text>
+                  </View>
                 </View>
-              </View>
+              )}
             </TouchableOpacity>
 
             <FieldLabel label="ARENA NAME" />
             <InputField value={arenaName} onChangeText={setArenaName} placeholder="Enter arena name" />
 
             <FieldLabel label="LOCATION" />
-            <InputField
-              value={location}
-              onChangeText={setLocation}
-              placeholder="City / Area"
-              icon={<Ionicons name="location-outline" size={16} color={ACCENT} />}
+            <Dropdown
+              id="location"
+              value={location || "Select location"}
+              options={NEPAL_LOCATIONS}
+              activeDropdown={activeDropdown}
+              onToggle={toggleDropdown}
+              onSelect={handleSelect}
             />
 
             <FieldLabel label="ADDRESS" />
@@ -421,11 +479,68 @@ export default function EditArenaScreen() {
               </View>
             </View>
 
+            {/* ── AMENITIES ── */}
+            <SectionLabel label="AMENITIES" />
+            <View style={styles.amenityGrid}>
+              {DEFAULT_AMENITIES.map((item) => {
+                const selected = amenities.includes(item);
+                return (
+                  <TouchableOpacity
+                    key={item}
+                    style={[
+                      styles.amenityChip,
+                      {
+                        borderColor: selected ? ACCENT : C.border,
+                        backgroundColor: selected ? "#D4FF0015" : C.card,
+                      },
+                    ]}
+                    onPress={() => toggleAmenity(item)}
+                  >
+                    <Text style={[styles.amenityChipText, { color: selected ? ACCENT : C.text }]}>
+                      {item}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+
+            <View style={styles.addAmenityRow}>
+              <View style={{ flex: 1 }}>
+                <InputField
+                  value={newAmenity}
+                  onChangeText={setNewAmenity}
+                  placeholder="Add custom amenity"
+                />
+              </View>
+              <TouchableOpacity
+                style={[styles.addAmenityBtn, { backgroundColor: ACCENT }]}
+                onPress={handleAddAmenity}
+              >
+                <Text style={styles.addAmenityBtnText}>ADD</Text>
+              </TouchableOpacity>
+            </View>
+
+            {amenities.filter((item) => !DEFAULT_AMENITIES.includes(item)).length > 0 && (
+              <View style={styles.customAmenityList}>
+                {amenities
+                  .filter((item) => !DEFAULT_AMENITIES.includes(item))
+                  .map((item) => (
+                    <View key={item} style={[styles.customAmenityChip, { borderColor: C.border }]}>
+                      <Text style={[styles.customAmenityText, { color: C.text }]}>{item}</Text>
+                      <TouchableOpacity onPress={() => toggleAmenity(item)}>
+                        <Ionicons name="close" size={14} color={C.textMuted} />
+                      </TouchableOpacity>
+                    </View>
+                  ))}
+              </View>
+            )}
+
             {/* ── MEDIA GALLERY ── */}
             <View style={styles.mediaTitleRow}>
               <SectionLabel label="MEDIA GALLERY" />
               <TouchableOpacity
                 style={[styles.addImageBtn, { backgroundColor: C.card, borderColor: C.border }]}
+                onPress={pickGalleryImage}
               >
                 <Ionicons name="add" size={14} color={ACCENT} />
                 <Text style={[styles.addImageText, { color: ACCENT }]}>ADD IMAGE</Text>
@@ -433,16 +548,20 @@ export default function EditArenaScreen() {
             </View>
 
             <View style={styles.mediaGrid}>
-              {[1, 2, 3].map((i) => (
-                <View
-                  key={i}
-                  style={[styles.mediaItem, { backgroundColor: C.card, borderColor: C.border }]}
-                >
-                  <Ionicons name="image-outline" size={28} color={C.textMuted} />
+              {arenaImages.map((uri) => (
+                <View key={uri} style={[styles.mediaItem, { borderColor: C.border }]}>
+                  <Image source={{ uri }} style={styles.mediaImage} resizeMode="cover" />
+                  <TouchableOpacity
+                    style={[styles.removeImageBtn, { backgroundColor: "rgba(0,0,0,0.6)" }]}
+                    onPress={() => setArenaImages((prev) => prev.filter((img) => img !== uri))}
+                  >
+                    <Ionicons name="close" size={14} color="#fff" />
+                  </TouchableOpacity>
                 </View>
               ))}
               <TouchableOpacity
                 style={[styles.mediaItem, styles.mediaAdd, { backgroundColor: C.card, borderColor: C.border }]}
+                onPress={pickGalleryImage}
               >
                 <Ionicons name="add" size={28} color={C.textMuted} />
               </TouchableOpacity>
@@ -503,6 +622,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   bannerInner: { alignItems: "center", gap: 6 },
+  bannerImagePreview: { width: "100%", height: "100%" },
   bannerTitle: { fontSize: 24, fontWeight: "900", letterSpacing: 4 },
   bannerCameraRow: { flexDirection: "row", alignItems: "center", gap: 6 },
   bannerCta: { fontSize: 11, fontWeight: "700", letterSpacing: 1 },
@@ -609,7 +729,73 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  mediaImage: {
+    width: "100%",
+    height: "100%",
+    borderRadius: 10,
+  },
+  removeImageBtn: {
+    position: "absolute",
+    top: 8,
+    right: 8,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   mediaAdd: { borderStyle: "dashed" },
+  amenityGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+    marginBottom: 12,
+  },
+  amenityChip: {
+    borderWidth: 1,
+    borderRadius: 20,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  amenityChipText: {
+    fontSize: 12,
+    fontWeight: "600",
+  },
+  addAmenityRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginBottom: 10,
+  },
+  addAmenityBtn: {
+    borderRadius: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+  },
+  addAmenityBtnText: {
+    color: "#000",
+    fontSize: 11,
+    fontWeight: "900",
+    letterSpacing: 0.8,
+  },
+  customAmenityList: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+    marginBottom: 8,
+  },
+  customAmenityChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    borderWidth: 1,
+    borderRadius: 20,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+  customAmenityText: {
+    fontSize: 12,
+  },
 
   saveBarWrap: { position: "absolute", bottom: 0, left: 0, right: 0, padding: 16, borderTopWidth: 1 },
   saveBtn: {

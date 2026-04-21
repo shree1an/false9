@@ -25,6 +25,8 @@ model User {
   location     String?
   profileImage String?
   isActive     Boolean  @default(true)
+  matchesPlayed Int     @default(0)
+  rankingPoints Int     @default(0)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
@@ -70,9 +72,9 @@ model Arena {
   address          String
   email            String?
   arenaPhone       String?
-  latitude         Float?
-  longitude        Float?
   description      String?
+  amenities        String[] @default([])
+  arenaImages      String[] @default([])
   rating           Float?
   bannerImage      String?
   isVerified       Boolean @default(false)

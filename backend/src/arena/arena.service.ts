@@ -55,11 +55,17 @@ export class ArenaService {
                 email: data.email || undefined,
                 arenaPhone: data.arenaPhone || undefined,
                 description: data.description || undefined,
+                amenities: Array.isArray(data.amenities)
+                    ? data.amenities.filter((item: unknown) => typeof item === 'string' && item.trim().length > 0)
+                    : undefined,
                 basePricing: data.basePricing ? parseFloat(data.basePricing) : undefined,
                 peakPricing: data.peakPricing ? parseFloat(data.peakPricing) : undefined,
                 isPeakPricingActive: data.isPeakPricingActive !== undefined ? data.isPeakPricingActive : undefined,
                 cancellationRule: data.cancellationRule || undefined,
-                bannerImage: data.bannerImage || undefined,
+                bannerImage: typeof data.bannerImage === 'string' ? data.bannerImage : undefined,
+                arenaImages: Array.isArray(data.arenaImages)
+                    ? data.arenaImages.filter((item: unknown) => typeof item === 'string' && item.trim().length > 0)
+                    : undefined,
             },
         });
     }

@@ -35,10 +35,9 @@ export const registerArena = (data: {
   arenaName: string;
   location: string;
   address: string;
-  latitude: number;
-  longitude: number;
   description?: string;
-  arenaPhone: number;
+  arenaPhone: string;
+  amenities?: string[];
 }) => {
   return api.post("/auth/register/arena", data);
 };

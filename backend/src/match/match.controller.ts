@@ -116,6 +116,11 @@ export class MatchController {
   /**
    * GET /match/user/:userId - Get all matches for a user
    */
+  @Get('user/me')
+  async getMyMatches(@Req() req: any) {
+    return this.matchService.getMatchesByUser(req.user.userId);
+  }
+
   @Get('user/:userId')
   async getMatchesByUser(@Param('userId', ParseIntPipe) userId: number) {
     return this.matchService.getMatchesByUser(userId);

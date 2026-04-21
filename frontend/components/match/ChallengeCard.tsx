@@ -24,15 +24,17 @@ export interface Challenge {
   status: string;
   joinCode: string | null;
   isSquadMatch?: boolean;
+  players?: { userId: number }[];
 }
 
 interface ChallengeCardProps {
   challenge: Challenge;
   onPress: () => void;
   colors: any;
+  isYourMatch?: boolean;
 }
 
-export default function ChallengeCard({ challenge, onPress, colors }: ChallengeCardProps) {
+export default function ChallengeCard({ challenge, onPress, colors, isYourMatch = false }: ChallengeCardProps) {
   const isFull = challenge.currentPlayers >= challenge.maxPlayers;
   const isWaiting = challenge.status === 'WAITING';
 
@@ -53,6 +55,13 @@ export default function ChallengeCard({ challenge, onPress, colors }: ChallengeC
       {/* Challenge Header */}
       <View style={styles.challengeHeader}>
         <View style={{ flex: 1 }}>
+          {isYourMatch && (
+            <View style={[styles.yourMatchBadge, { backgroundColor: `${colors.primary}22` }]}>
+              <Text style={[styles.yourMatchBadgeText, { color: colors.primary, fontFamily: Fonts.bold }]}>
+                YOUR MATCH
+              </Text>
+            </View>
+          )}
           <Text style={[styles.challengeType, { color: colors.primary, fontFamily: Fonts.bold }]}>
             {challenge.matchType} MATCH
           </Text>
@@ -237,6 +246,14 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   challengeType: { fontSize: 16, marginBottom: 4 },
+  yourMatchBadge: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 999,
+    marginBottom: 8,
+  },
+  yourMatchBadgeText: { fontSize: 10, letterSpacing: 0.5 },
   challengeHost: { fontSize: 12, marginBottom: 4 },
   courtInfo: {
     flexDirection: 'row',

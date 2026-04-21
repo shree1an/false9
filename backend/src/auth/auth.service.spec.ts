@@ -178,10 +178,9 @@ describe('AuthService', () => {
       arenaName: 'Test Arena',
       location: 'Downtown',
       address: '123 Main St',
-      latitude: 40.7,
-      longitude: -74.0,
       description: 'A great arena',
       arenaPhone: '9876543210',
+      amenities: ['Parking'],
     };
 
     const arenaOwner = {

@@ -98,6 +98,26 @@ export class MatchService {
             userName: true,
           },
         },
+        slot: {
+          include: {
+            bookings: {
+              orderBy: { bookingDate: 'desc' },
+              take: 1,
+            },
+            court: {
+              include: {
+                arena: {
+                  select: {
+                    arenaId: true,
+                    arenaName: true,
+                    location: true,
+                    address: true,
+                  },
+                },
+              },
+            },
+          },
+        },
       },
     });
 
@@ -372,6 +392,26 @@ export class MatchService {
           select: {
             userId: true,
             userName: true,
+          },
+        },
+        slot: {
+          include: {
+            bookings: {
+              orderBy: { bookingDate: 'desc' },
+              take: 1,
+            },
+            court: {
+              include: {
+                arena: {
+                  select: {
+                    arenaId: true,
+                    arenaName: true,
+                    location: true,
+                    address: true,
+                  },
+                },
+              },
+            },
           },
         },
       },
@@ -657,6 +697,7 @@ export class MatchService {
         },
         status: MatchStatus.CONFIRMED,
         isResultUpdated: false, // Only show matches without results
+        isSquadMatch: true,
       },
       include: {
         slot: {
@@ -756,6 +797,10 @@ export class MatchService {
     // Check if result already updated
     if (match.isResultUpdated) {
       throw new BadRequestException('Match result already updated');
+    }
+
+    if (match.status !== MatchStatus.CONFIRMED) {
+      throw new BadRequestException('Winner can only be declared after match is confirmed');
     }
 
     // Determine winner team

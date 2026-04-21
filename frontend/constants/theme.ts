@@ -30,7 +30,7 @@ export const Colors = {
   dark: {
     text:            "#f0f0f0",
     background:      "#111111",
-    primary:         "#b7ff3c",
+    primary:         "#a1e032",
     primaryDim:      "#7db82a",
     card:            "#1e1e1e",
     cardAlt:         "#2a3a1a",
