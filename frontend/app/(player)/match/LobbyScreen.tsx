@@ -53,6 +53,12 @@ function mapMatchToLobby(match: Match) {
     isPrivate: match.isPrivate,
     joinCode: match.joinCode,
     currentPlayerIds: match.players.map((p) => p.userId),
+    slotStartTime: match.slot?.startTime ?? null,
+    slotEndTime: match.slot?.endTime ?? null,
+    courtName: match.slot?.courtName ?? null,
+    arenaName: match.slot?.arenaName ?? null,
+    arenaLocation: match.slot?.location ?? null,
+    bookingDate: match.slot?.bookingDate ?? null,  // ← add this
   };
 }
 
@@ -89,26 +95,37 @@ export default function LobbyScreen() {
     try {
       setLoading(true);
       const { hostedByMe, publicLobbies } = await matchAPI.getMatchesSeparated();
-      
-      // Separate hosted matches from joined matches
+
       const hosted: Match[] = [];
       const joined: Match[] = [];
 
-      hostedByMe.forEach((match) => {
-        if (match.hostId === user?.id) {
-          // User created this match
-          hosted.push(match);
-        } else {
-          // User joined this match but didn't create it
-          joined.push(match);
-        }
-      });
-      
+      // Filter out CANCELLED and COMPLETED from hosted/joined
+      hostedByMe
+        .filter((match) => match.status !== "CANCELLED" && match.status !== "COMPLETED")
+        .forEach((match) => {
+          if (match.hostId === user?.id) {
+            hosted.push(match);
+          } else {
+            joined.push(match);  // joined but not hosted
+          }
+        });
+
+      // Filter public lobbies — exclude CANCELLED, COMPLETED, and matches user already hosts/joined
+      const hostedAndJoinedIds = new Set([
+        ...hosted.map((m) => m.matchId),
+        ...joined.map((m) => m.matchId),
+      ]);
+
       setHostedMatches(hosted);
       setJoinedMatches(joined);
-      setPublicMatches(publicLobbies.filter((m) => m.status === "WAITING" || m.status === "FULL"));
+      setPublicMatches(
+        publicLobbies.filter(
+          (m) =>
+            (m.status === "WAITING" || m.status === "FULL") &&
+            !hostedAndJoinedIds.has(m.matchId)  // ← don't show in public if already in hosted/joined
+        )
+      );
     } catch (e: any) {
-      // Silent fail on error
       setHostedMatches([]);
       setJoinedMatches([]);
       setPublicMatches([]);

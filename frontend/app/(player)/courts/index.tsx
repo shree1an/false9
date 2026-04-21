@@ -37,11 +37,12 @@ export default function CourtsScreen() {
                 )
               : 0;
 
-          // Fetch today's real availability for this court
           let availableSlots: any[] = [];
           try {
             const slotsRes = await getAvailableSlots(court.courtId, today);
-            availableSlots = (slotsRes.data ?? []).filter((s: any) => !s.isBooked);
+            const allSlots = slotsRes.data ?? [];
+            
+            availableSlots = allSlots.filter((s: any) => s.isBooked === false);
           } catch {
             availableSlots = [];
           }

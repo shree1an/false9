@@ -1,9 +1,20 @@
 import React, { useEffect, useState } from "react";
-import { View, ScrollView, ActivityIndicator, Text, Alert } from "react-native";
+import {
+  View,
+  ScrollView,
+  ActivityIndicator,
+  Text,
+  Alert,
+  TouchableOpacity,
+  StyleSheet,
+  Modal,
+  Clipboard,
+} from "react-native";
 import { useThemeColors } from "@/hooks/use-theme-color";
 import { useLocalSearchParams, router } from "expo-router";
 import { useContext } from "react";
 import { AuthContext } from "@/context/AuthContext";
+import { Ionicons } from "@expo/vector-icons";
 
 import { getCourtById } from "@/api/court.api";
 import { getAvailableSlots } from "@/api/slot.api";
@@ -47,10 +58,16 @@ export default function BookingScreen({ courtId: courtIdProp, onSuccess }: Props
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
   const [booking, setBooking] = useState(false);
 
+  // ── Private toggle ──
+  const [isPrivate, setIsPrivate] = useState(true); // default: private
+
+  // ── Join code modal ──
+  const [joinCode, setJoinCode] = useState<string | null>(null);
+  const [showJoinCode, setShowJoinCode] = useState(false);
+
   // Load court data once
   useEffect(() => {
     if (!courtId) return;
-
     const load = async () => {
       try {
         const courtRes = await getCourtById(Number(courtId));
@@ -61,14 +78,12 @@ export default function BookingScreen({ courtId: courtIdProp, onSuccess }: Props
         setLoading(false);
       }
     };
-
     load();
   }, [courtId]);
 
   // Load slots whenever date changes
   useEffect(() => {
     if (!courtId) return;
-
     const loadSlots = async () => {
       try {
         setSlotsLoading(true);
@@ -91,7 +106,6 @@ export default function BookingScreen({ courtId: courtIdProp, onSuccess }: Props
         setSlotsLoading(false);
       }
     };
-
     loadSlots();
   }, [courtId, selectedDate]);
 
@@ -120,36 +134,40 @@ export default function BookingScreen({ courtId: courtIdProp, onSuccess }: Props
       setBooking(true);
 
       const dateString = selectedDate.toISOString().split("T")[0];
-
       const res = await bookSlot(selectedSlotId, dateString);
       console.log("Booking response:", res.data);
 
+      // Create match with isPrivate from toggle
       const match = await matchAPI.createMatch({
         maxPlayers: 10,
         slotId: selectedSlotId,
-        isPrivate: false,
+        isPrivate,           // ← controlled by toggle
         isSquadMatch: false,
         userId: user?.id,
       });
       console.log("Match created:", match);
 
-      Alert.alert("Success", "Slot booked and match created!", [
-        {
-          text: "OK",
-          onPress: () => {
-            if (onSuccess) {
-              onSuccess();
-            } else {
-              router.push("/(player)/courts");
-            }
-          },
-        },
-      ]);
+      // Store join code and show modal
+      if (match.joinCode) {
+        setJoinCode(match.joinCode);
+        setShowJoinCode(true);
+      } else {
+        // No join code (public) — go straight to success
+        handleBookingSuccess();
+      }
     } catch (e: any) {
       console.log("Booking error:", e.response?.data);
       Alert.alert("Error", e.response?.data?.message ?? "Booking failed");
     } finally {
       setBooking(false);
+    }
+  };
+
+  const handleBookingSuccess = () => {
+    if (onSuccess) {
+      onSuccess();
+    } else {
+      router.push("/(player)/courts");
     }
   };
 
@@ -187,6 +205,43 @@ export default function BookingScreen({ courtId: courtIdProp, onSuccess }: Props
 
         <BookingSurfaceType type={court.courtType} />
 
+        {/* ── Private / Public Toggle ── */}
+        <View style={[styles.toggleCard, { backgroundColor: C.card, borderColor: C.border }]}>
+          <View style={styles.toggleLeft}>
+            <Ionicons
+              name={isPrivate ? "lock-closed" : "globe-outline"}
+              size={20}
+              color={isPrivate ? C.primary : C.textMuted}
+            />
+            <View>
+              <Text style={[styles.toggleTitle, { color: C.text }]}>
+                {isPrivate ? "Private Lobby" : "Public Lobby"}
+              </Text>
+              <Text style={[styles.toggleSub, { color: C.textMuted }]}>
+                {isPrivate
+                  ? "Only players with join code can enter"
+                  : "Anyone can find and join this lobby"}
+              </Text>
+            </View>
+          </View>
+
+          <TouchableOpacity
+            onPress={() => setIsPrivate(v => !v)}
+            activeOpacity={0.8}
+            style={[
+              styles.toggleBtn,
+              { backgroundColor: isPrivate ? C.primary : C.cardAlt },
+            ]}
+          >
+            <View
+              style={[
+                styles.toggleKnob,
+                { transform: [{ translateX: isPrivate ? 20 : 0 }], backgroundColor: C.primaryDim },
+              ]}
+            />
+          </TouchableOpacity>
+        </View>
+
         <BookingPriceSummary
           price={selectedPrice}
           onConfirm={handleConfirm}
@@ -194,10 +249,172 @@ export default function BookingScreen({ courtId: courtIdProp, onSuccess }: Props
           disabled={!selectedSlotId || slots.find(s => s.slotId === selectedSlotId)?.isBooked}
         />
 
-        {/* Use court.arenaId directly — no nested arena object */}
         <BookingReviews arenaId={court.arenaId} />
-
       </ScrollView>
+
+      {/* ── Join Code Modal ── */}
+      <Modal
+        visible={showJoinCode}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowJoinCode(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalCard, { backgroundColor: C.card, borderColor: C.border }]}>
+
+            {/* Icon */}
+            <View style={[styles.modalIcon, { backgroundColor: C.cardAlt }]}>
+              <Ionicons name="lock-closed" size={32} color={C.primary} />
+            </View>
+
+            <Text style={[styles.modalTitle, { color: C.text }]}>
+              Booking Confirmed!
+            </Text>
+            <Text style={[styles.modalSub, { color: C.textMuted }]}>
+              {isPrivate
+                ? "Share this code with players you want to invite"
+                : "Your public lobby is live. Players can join directly."}
+            </Text>
+
+            {/* Join Code Box */}
+            {isPrivate && joinCode && (
+              <TouchableOpacity
+                style={[styles.codeBox, { backgroundColor: C.cardAlt, borderColor: C.primary }]}
+                onPress={() => {
+                  Clipboard.setString(joinCode);
+                  Alert.alert("Copied!", "Join code copied to clipboard");
+                }}
+                activeOpacity={0.7}
+              >
+                <Text style={[styles.codeText, { color: C.primary }]}>{joinCode}</Text>
+                <Ionicons name="copy-outline" size={18} color={C.primary} />
+              </TouchableOpacity>
+            )}
+
+            <Text style={[styles.codeTip, { color: C.textMuted }]}>
+              {isPrivate ? "Tap code to copy" : ""}
+            </Text>
+
+            <TouchableOpacity
+              style={[styles.doneBtn, { backgroundColor: C.primary }]}
+              onPress={() => {
+                setShowJoinCode(false);
+                handleBookingSuccess();
+              }}
+            >
+              <Text style={[styles.doneBtnText, { color: C.liveText }]}>DONE</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  // Toggle card
+  toggleCard: {
+    marginHorizontal: 16,
+    marginBottom: 16,
+    borderRadius: 14,
+    borderWidth: 1,
+    padding: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+  },
+  toggleLeft: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    flex: 1,
+  },
+  toggleTitle: {
+    fontSize: 14,
+    fontWeight: "800",
+    marginBottom: 2,
+  },
+  toggleSub: {
+    fontSize: 11,
+    lineHeight: 16,
+  },
+  toggleBtn: {
+    width: 48,
+    height: 28,
+    borderRadius: 14,
+    justifyContent: "center",
+    paddingHorizontal: 4,
+  },
+  toggleKnob: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+  },
+
+  // Modal
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.7)",
+    justifyContent: "center",
+    alignItems: "center",
+    padding: 24,
+  },
+  modalCard: {
+    width: "100%",
+    borderRadius: 20,
+    borderWidth: 1,
+    padding: 24,
+    alignItems: "center",
+    gap: 12,
+  },
+  modalIcon: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 4,
+  },
+  modalTitle: {
+    fontSize: 20,
+    fontWeight: "900",
+    letterSpacing: 0.5,
+  },
+  modalSub: {
+    fontSize: 13,
+    textAlign: "center",
+    lineHeight: 20,
+  },
+  codeBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    borderWidth: 1.5,
+    borderRadius: 14,
+    paddingHorizontal: 24,
+    paddingVertical: 16,
+    marginTop: 8,
+  },
+  codeText: {
+    fontSize: 28,
+    fontWeight: "900",
+    letterSpacing: 6,
+  },
+  codeTip: {
+    fontSize: 11,
+    letterSpacing: 0.5,
+  },
+  doneBtn: {
+    width: "100%",
+    paddingVertical: 14,
+    borderRadius: 12,
+    alignItems: "center",
+    marginTop: 8,
+  },
+  doneBtnText: {
+    fontSize: 14,
+    fontWeight: "900",
+    letterSpacing: 1.5,
+  },
+});

@@ -18,6 +18,12 @@ type Lobby = {
   isPrivate?: boolean;
   joinCode?: string | null;
   currentPlayerIds?: number[];
+  slotStartTime?: string | null;
+  slotEndTime?: string | null;
+  courtName?: string | null;
+  arenaName?: string | null;
+  arenaLocation?: string | null;
+  bookingDate?: string | null;
 };
 
 type Props = {

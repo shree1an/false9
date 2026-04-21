@@ -3,6 +3,7 @@ import { MatchService } from './match.service.js';
 import { MatchController } from './match.controller.js';
 import { MatchGateway } from './match.gateway.js';
 import { JwtModule } from '@nestjs/jwt';
+import { MatchSchedulerService } from './match-scheduler.service.js';
 
 @Module({
   imports: [
@@ -11,7 +12,7 @@ import { JwtModule } from '@nestjs/jwt';
       signOptions: { expiresIn: '7d' },
     }),
   ],
-  providers: [MatchService, MatchGateway],
+  providers: [MatchService, MatchGateway, MatchSchedulerService],
   controllers: [MatchController],
   exports: [MatchService],
 })

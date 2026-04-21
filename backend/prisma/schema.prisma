@@ -11,7 +11,6 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-  url = env("DATABASE_URL")
 }
 
 model User {
@@ -180,6 +179,7 @@ enum MatchStatus {
   FULL
   CONFIRMED
   CANCELLED
+  COMPLETED
 }
 
 model MatchPlayer {

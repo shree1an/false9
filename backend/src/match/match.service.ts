@@ -507,17 +507,18 @@ export class MatchService {
    * Helper: Map match to response DTO
    */
   private mapMatchToResponse(match: any): MatchResponseDto {
-    const players: MatchPlayerResponseDto[] = match.players.map(
-      (p: any) => ({
-        userId: p.user.userId,
-        userName: p.user.userName,
-        firstName: p.user.firstName,
-        lastName: p.user.lastName,
-        profileImage: p.user.profileImage,
-        team: p.team,
-        position: p.position,
-      })
-    );
+    const players: MatchPlayerResponseDto[] = match.players.map((p: any) => ({
+      userId: p.user.userId,
+      userName: p.user.userName,
+      firstName: p.user.firstName,
+      lastName: p.user.lastName,
+      profileImage: p.user.profileImage,
+      team: p.team,
+      position: p.position,
+    }));
+
+    // Get booking date from the slot's bookings
+    const bookingDate = match.slot?.bookings?.[0]?.bookingDate ?? null;
 
     return {
       matchId: match.matchId,
@@ -539,12 +540,18 @@ export class MatchService {
       players,
       createdAt: match.createdAt,
       updatedAt: match.updatedAt,
+      slot: match.slot ? {
+        startTime: match.slot.startTime,
+        endTime: match.slot.endTime,
+        courtName: match.slot.court?.courtName ?? null,
+        arenaName: match.slot.court?.arena?.arenaName ?? null,
+        location: match.slot.court?.arena?.location ?? null,
+        address: match.slot.court?.arena?.address ?? null,
+        bookingDate,
+      } : null,
     };
   }
 
-  /**
-   * Get all matches separated by hosted and public
-   */
   async getMatchesSeparated(userId: number): Promise<{
     hostedByMe: MatchResponseDto[];
     publicLobbies: MatchResponseDto[];
@@ -552,14 +559,20 @@ export class MatchService {
     const matches = await prisma.match.findMany({
       where: {
         OR: [
-          { hostId: userId }, // Matches hosted by user
-          { 
-            AND: [
-              { status: { in: [MatchStatus.WAITING, MatchStatus.FULL] } },
-              { hostId: { not: userId } } // Public matches not hosted by user
-            ]
-          }
-        ]
+            { hostId: userId },
+            {
+              players: {
+                some: { userId },
+              },
+            },
+            {
+              AND: [
+                { status: { in: [MatchStatus.WAITING, MatchStatus.FULL] } },
+                { hostId: { not: userId } },
+                { isPrivate: false },
+              ],
+          },
+        ],
       },
       include: {
         players: {
@@ -581,10 +594,28 @@ export class MatchService {
             userName: true,
           },
         },
+        slot: {
+          include: {
+            bookings: {
+              orderBy: { bookingDate: 'desc' },
+              take: 1,
+            },
+            court: {
+              include: {
+                arena: {
+                  select: {
+                    arenaId: true,
+                    arenaName: true,
+                    location: true,
+                    address: true,
+                  },
+                },
+              },
+            },
+          },
+        },
       },
-      orderBy: {
-        createdAt: 'desc',
-      },
+      orderBy: { createdAt: 'desc' },
     });
 
     const hostedByMe: MatchResponseDto[] = [];
@@ -780,4 +811,6 @@ export class MatchService {
       squadName: teamPlayers.map(p => p.user.userName).join(', '),
     };
   }
+
+  
 }

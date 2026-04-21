@@ -1,7 +1,7 @@
 import { api } from './axios';
 
 export type Team = 'ALPHA' | 'BRAVO';
-export type MatchStatus = 'WAITING' | 'FULL' | 'CONFIRMED' | 'CANCELLED';
+export type MatchStatus = 'WAITING' | 'FULL' | 'CONFIRMED' | 'CANCELLED' | 'COMPLETED';
 
 export interface CreateMatchPayload {
   maxPlayers?: number;
@@ -53,6 +53,15 @@ export interface Match {
   players: MatchPlayer[];
   createdAt: string;
   updatedAt: string;
+  slot: {
+    startTime: string;
+    endTime: string;
+    courtName: string | null;
+    arenaName: string | null;
+    location: string | null;
+    address: string | null;
+    bookingDate: string | null;   // ← add this
+  } | null;
 }
 
 export interface Squad {

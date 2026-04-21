@@ -30,4 +30,14 @@ export class MatchResponseDto {
   players!: MatchPlayerResponseDto[];
   createdAt!: Date;
   updatedAt!: Date;
+  slot!: {
+    startTime: string;
+    endTime: string;
+    courtName: string | null;
+    arenaName: string | null;
+    location: string | null;
+    address: string | null;
+    bookingDate: string | null;   // ← add this
+  } | null;
 }
+

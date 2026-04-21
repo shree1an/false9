@@ -12,9 +12,11 @@ import { MatchModule } from './match/match.module.js';
 import { AdminSeed } from './seeds/admin.seed.js';
 import { AdminModule } from './admin/admin.module.js';
 import { ReviewModule } from './review/review.module.js';
+import { ScheduleModule } from '@nestjs/schedule/dist/index.js';
 
 @Module({
   imports: [
+    ScheduleModule.forRoot(), 
     AuthModule,
     ArenaModule,
     AdminModule,

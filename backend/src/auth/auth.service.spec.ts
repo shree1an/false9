@@ -1,22 +1,38 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { JwtService } from '@nestjs/jwt';
 import { ConflictException, UnauthorizedException, ForbiddenException } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
-
 import { AuthService } from './auth.service.js';
 import { UserService } from '../user/user.service.js';
 import { Role } from '../../generated/prisma/enums.js';
-import { prisma } from '../lib/prisma.js';
+
+// ─── Mocks ────────────────────────────────────────────────────────────────────
+
+jest.mock('../lib/prisma.js', () => ({
+  prisma: {
+    user: {
+      create: jest.fn(),
+      findUnique: jest.fn(),
+      update: jest.fn(),
+    },
+    arena: {
+      create: jest.fn(),
+    },
+  },
+}));
 
 jest.mock('bcrypt', () => ({
   hash: jest.fn(),
   compare: jest.fn(),
 }));
 
+import { prisma } from '../lib/prisma.js';
+
+// ─── Test Suite ───────────────────────────────────────────────────────────────
+
 describe('AuthService', () => {
-  let service: AuthService;
-  let jwtService: jest.Mocked<JwtService>;
-  let userService: jest.Mocked<UserService>;
+  let authService: AuthService;
+  let jwtService: JwtService;
+  let userService: UserService;
 
   const mockUser = {
     userId: 1,
@@ -42,41 +58,27 @@ describe('AuthService', () => {
     password: 'password123',
   };
 
-  beforeEach(async () => {
-    const module: TestingModule = await Test.createTestingModule({
-      providers: [
-        AuthService,
-        {
-          provide: JwtService,
-          useValue: { sign: jest.fn().mockReturnValue('mock_token') },
-        },
-        {
-          provide: UserService,
-          useValue: {
-            getUserByEmail: jest.fn(),
-            getUserByUsername: jest.fn(),
-          },
-        },
-      ],
-    }).compile();
+  beforeEach(() => {
+    jwtService = { sign: jest.fn().mockReturnValue('mock_token') } as any;
+    userService = {
+      getUserByEmail: jest.fn(),
+      getUserByUsername: jest.fn(),
+    } as any;
 
-    service = module.get<AuthService>(AuthService);
-    jwtService = module.get(JwtService);
-    userService = module.get(UserService);
-
+    authService = new AuthService(jwtService, userService);
     jest.clearAllMocks();
   });
 
-  // ─── register() ───────────────────────────────────────────────
+  // ─── register() ───────────────────────────────────────────────────────────
 
   describe('register()', () => {
     it('should register a user and return a token', async () => {
-      userService.getUserByEmail.mockResolvedValue(null);
-      userService.getUserByUsername.mockResolvedValue(null);
+      (userService.getUserByEmail as jest.Mock).mockResolvedValue(null);
+      (userService.getUserByUsername as jest.Mock).mockResolvedValue(null);
       (bcrypt.hash as jest.Mock).mockResolvedValue('hashed_password');
       (prisma.user.create as jest.Mock).mockResolvedValue(mockUser);
 
-      const result = await service.register(registerDto, Role.PLAYER);
+      const result = await authService.register(registerDto, Role.PLAYER);
 
       expect(result.message).toBe('Registered successfully');
       expect(result.access_token).toBe('mock_token');
@@ -89,51 +91,51 @@ describe('AuthService', () => {
     });
 
     it('should throw ConflictException if email already exists', async () => {
-      userService.getUserByEmail.mockResolvedValue(mockUser as any);
+      (userService.getUserByEmail as jest.Mock).mockResolvedValue(mockUser);
 
-      await expect(service.register(registerDto, Role.PLAYER))
+      await expect(authService.register(registerDto, Role.PLAYER))
         .rejects.toThrow(new ConflictException('Email already exists'));
 
       expect(prisma.user.create).not.toHaveBeenCalled();
     });
 
     it('should throw ConflictException if username already exists', async () => {
-      userService.getUserByEmail.mockResolvedValue(null);
-      userService.getUserByUsername.mockResolvedValue(mockUser as any);
+      (userService.getUserByEmail as jest.Mock).mockResolvedValue(null);
+      (userService.getUserByUsername as jest.Mock).mockResolvedValue(mockUser);
 
-      await expect(service.register(registerDto, Role.PLAYER))
+      await expect(authService.register(registerDto, Role.PLAYER))
         .rejects.toThrow(new ConflictException('Username already exists'));
     });
 
     it('should throw ConflictException if password is missing', async () => {
-      userService.getUserByEmail.mockResolvedValue(null);
-      userService.getUserByUsername.mockResolvedValue(null);
+      (userService.getUserByEmail as jest.Mock).mockResolvedValue(null);
+      (userService.getUserByUsername as jest.Mock).mockResolvedValue(null);
 
       await expect(
-        service.register({ ...registerDto, password: '' }, Role.PLAYER),
+        authService.register({ ...registerDto, password: '' }, Role.PLAYER),
       ).rejects.toThrow(new ConflictException('Password is required'));
     });
 
     it('should hash the password before saving', async () => {
-      userService.getUserByEmail.mockResolvedValue(null);
-      userService.getUserByUsername.mockResolvedValue(null);
+      (userService.getUserByEmail as jest.Mock).mockResolvedValue(null);
+      (userService.getUserByUsername as jest.Mock).mockResolvedValue(null);
       (bcrypt.hash as jest.Mock).mockResolvedValue('hashed_password');
       (prisma.user.create as jest.Mock).mockResolvedValue(mockUser);
 
-      await service.register(registerDto, Role.PLAYER);
+      await authService.register(registerDto, Role.PLAYER);
 
       expect(bcrypt.hash).toHaveBeenCalledWith('password123', 10);
     });
   });
 
-  // ─── login() ──────────────────────────────────────────────────
+  // ─── login() ──────────────────────────────────────────────────────────────
 
   describe('login()', () => {
     it('should login and return a token', async () => {
-      userService.getUserByEmail.mockResolvedValue(mockUser as any);
+      (userService.getUserByEmail as jest.Mock).mockResolvedValue(mockUser);
       (bcrypt.compare as jest.Mock).mockResolvedValue(true);
 
-      const result = await service.login(loginDto);
+      const result = await authService.login(loginDto);
 
       expect(result.access_token).toBe('mock_token');
       expect(result.user.email).toBe(mockUser.email);
@@ -144,32 +146,32 @@ describe('AuthService', () => {
     });
 
     it('should throw UnauthorizedException if user not found', async () => {
-      userService.getUserByEmail.mockResolvedValue(null);
+      (userService.getUserByEmail as jest.Mock).mockResolvedValue(null);
 
-      await expect(service.login(loginDto))
+      await expect(authService.login(loginDto))
         .rejects.toThrow(new UnauthorizedException('Invalid credentials'));
     });
 
     it('should throw UnauthorizedException if password is wrong', async () => {
-      userService.getUserByEmail.mockResolvedValue(mockUser as any);
+      (userService.getUserByEmail as jest.Mock).mockResolvedValue(mockUser);
       (bcrypt.compare as jest.Mock).mockResolvedValue(false);
 
-      await expect(service.login(loginDto))
+      await expect(authService.login(loginDto))
         .rejects.toThrow(new UnauthorizedException('Invalid credentials'));
     });
 
     it('should include arenaId in the response', async () => {
       const ownerUser = { ...mockUser, arenaId: 5 };
-      userService.getUserByEmail.mockResolvedValue(ownerUser as any);
+      (userService.getUserByEmail as jest.Mock).mockResolvedValue(ownerUser);
       (bcrypt.compare as jest.Mock).mockResolvedValue(true);
 
-      const result = await service.login(loginDto);
+      const result = await authService.login(loginDto);
 
       expect(result.user.arenaId).toBe(5);
     });
   });
 
-  // ─── registerArena() ──────────────────────────────────────────
+  // ─── registerArena() ──────────────────────────────────────────────────────
 
   describe('registerArena()', () => {
     const arenaDto = {
@@ -193,7 +195,7 @@ describe('AuthService', () => {
       (prisma.arena.create as jest.Mock).mockResolvedValue({ arenaId: 10 });
       (prisma.user.update as jest.Mock).mockResolvedValue({});
 
-      const result = await service.registerArena(2, arenaDto);
+      const result = await authService.registerArena(2, arenaDto);
 
       expect(result.message).toBe('Arena registered successfully');
       expect(result.arenaId).toBe(10);
@@ -206,7 +208,7 @@ describe('AuthService', () => {
     it('should throw UnauthorizedException if owner not found', async () => {
       (prisma.user.findUnique as jest.Mock).mockResolvedValue(null);
 
-      await expect(service.registerArena(99, arenaDto))
+      await expect(authService.registerArena(99, arenaDto))
         .rejects.toThrow(new UnauthorizedException('User not found'));
     });
 
@@ -216,7 +218,7 @@ describe('AuthService', () => {
         role: Role.PLAYER,
       });
 
-      await expect(service.registerArena(2, arenaDto))
+      await expect(authService.registerArena(2, arenaDto))
         .rejects.toThrow(new ForbiddenException('Only arena owners can register arenas'));
     });
 
@@ -226,7 +228,7 @@ describe('AuthService', () => {
         arenaId: 5,
       });
 
-      await expect(service.registerArena(2, arenaDto))
+      await expect(authService.registerArena(2, arenaDto))
         .rejects.toThrow(new ConflictException('Arena already registered for this owner'));
     });
   });
