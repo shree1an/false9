@@ -26,4 +26,8 @@ export class UserDto {
   @IsOptional()
   @IsArray()
   skillTags?: string[];
+
+  @IsOptional()
+  @IsString()
+  profileImage?: string;
 }

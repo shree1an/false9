@@ -40,6 +40,7 @@ model User {
   matchPlayers MatchPlayer[]
   hostedMatches Match[]
   reviews   Review[]
+  notifications Notification[]
 
   // Squad info
   squadId   Int?
@@ -52,6 +53,14 @@ enum Role {
   PLAYER
   ARENA_OWNER
   ADMIN
+}
+
+enum NotificationType {
+  BOOKING_CONFIRMATION
+  BOOKING_CANCELLATION
+  SQUAD_UPDATE
+  OWNER_ALERT
+  ADMIN_ALERT
 }
 
 // Position ENUM
@@ -263,4 +272,15 @@ model Review {
   comment   String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+model Notification {
+  id        String           @id @default(uuid())
+  userId    Int
+  user      User             @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  type      NotificationType
+  title     String
+  message   String
+  isRead    Boolean          @default(false)
+  createdAt DateTime         @default(now())
 }

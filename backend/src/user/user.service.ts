@@ -90,6 +90,7 @@ export class UserService {
         ...(dto.email     && { email:     dto.email     }),
         ...(dto.position  && { position:  dto.position  }),
         ...(dto.skillTags && { skillTags: dto.skillTags }),
+        ...(dto.profileImage !== undefined && { profileImage: dto.profileImage }),
       },
       select: {
         userId: true,

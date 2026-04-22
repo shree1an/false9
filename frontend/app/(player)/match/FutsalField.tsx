@@ -18,7 +18,6 @@ type Props = {
   teamAlphaPlayers: (Player | null)[];
   teamBravoPlayers: (Player | null)[];
   currentUser: Player;
-  onInvitePlayer: (teamIndex: number, slotIndex: number) => void;
   onRemovePlayer: (playerId: string) => void;
   onStartMatchmaking: () => void;
   onLeaveLobby: () => void;
@@ -37,7 +36,6 @@ export default function FutsalField({
   teamAlphaPlayers,
   teamBravoPlayers,
   currentUser,
-  onInvitePlayer,
   onRemovePlayer,
   onStartMatchmaking,
   onLeaveLobby,
@@ -267,14 +265,14 @@ export default function FutsalField({
           </View>
         </View>
 
-        {/* Invite Button - Top Right */}
+        {/* Back Button - Top Right */}
         <TouchableOpacity 
-          style={[styles.inviteTopBtn, { backgroundColor: `${colors.card}cc`, borderColor: `${colors.primary}4d` }]}
-          onPress={() => onInvitePlayer(-1, -1)}
+          style={[styles.backTopBtn, { backgroundColor: `${colors.card}cc`, borderColor: `${colors.primary}4d` }]}
+          onPress={onLeaveLobby}
           activeOpacity={0.7}
         >
-          <Ionicons name="person-add-outline" size={20} color={colors.primary} />
-          <Text style={[styles.inviteTopBtnText, { color: colors.primary }]}>INVITE</Text>
+          <Ionicons name="chevron-back" size={20} color={colors.primary} />
+          <Text style={[styles.backTopBtnText, { color: colors.primary }]}>BACK</Text>
         </TouchableOpacity>
       </View>
       <View style={[styles.scoreBoard, { backgroundColor: `${colors.card}cc`, borderColor: `${colors.primary}2e` }]}>
@@ -360,7 +358,7 @@ const styles = StyleSheet.create({
     flex: 1,
     gap: 8,
   },
-  inviteTopBtn: {
+  backTopBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
@@ -369,7 +367,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     borderWidth: 1,
   },
-  inviteTopBtnText: {
+  backTopBtnText: {
     fontSize: 11,
     fontWeight: '700',
     letterSpacing: 0.5,

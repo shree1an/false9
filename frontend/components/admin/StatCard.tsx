@@ -13,8 +13,8 @@ export function StatCard({ label, value, accent = false }: Props) {
   const C = useThemeColors();
   return (
     <View style={[styles.card, { backgroundColor: C.card, borderColor: C.border }]}>
-      <Text style={[styles.value, accent && { color: C.liveText }]}>{value}</Text>
-      <Text style={[styles.label, { color: C.textMuted }]}>{label}</Text>
+      <Text style={[styles.value, accent && { color: C.primary }]}>{value}</Text>
+      <Text style={[styles.label, { color: C.text }]}>{label}</Text>
     </View>
   );
 }

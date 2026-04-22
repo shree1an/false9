@@ -54,6 +54,7 @@ export default function EditProfileScreen() {
         email,
         position,
         skillTags,
+        profileImage: avatarUri ?? undefined,
       });
       router.back();
     } catch (err) {

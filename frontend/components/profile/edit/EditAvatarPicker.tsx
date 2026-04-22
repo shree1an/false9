@@ -23,9 +23,17 @@ export default function EditAvatarPicker({ uri, name, rank, onChange }: Props) {
       allowsEditing: true,
       aspect: [1, 1],
       quality: 0.8,
+      base64: true,
     });
 
-    if (!result.canceled) onChange(result.assets[0].uri);
+    if (!result.canceled) {
+      const asset = result.assets[0];
+      if (asset.base64) {
+        onChange(`data:image/jpeg;base64,${asset.base64}`);
+      } else {
+        onChange(asset.uri);
+      }
+    }
   };
 
   return (

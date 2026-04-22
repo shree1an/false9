@@ -3,11 +3,24 @@ import { prisma } from '../lib/prisma.js';
 import { Position, SquadRole } from '../../generated/prisma/enums.js';
 import { UserService } from '../user/user.service.js';
 import { SquadDto } from 'src/squad/dto/squad.dto.js';
+import { NotificationService } from '../notification/notification.service.js';
 
 @Injectable()
 export class SquadService {
+  constructor(
+    private readonly userService: UserService,
+    private readonly notificationService: NotificationService,
+  ) {}
 
-  constructor(private readonly userService: UserService) {}
+  private async notifySquadMembersExcept(squadId: number, excludeUserId: number, title: string, message: string) {
+    const recipients = await prisma.user.findMany({
+      where: { squadId, userId: { not: excludeUserId } },
+      select: { userId: true },
+    });
+    for (const r of recipients) {
+      await this.notificationService.createNotification(r.userId, 'SQUAD_UPDATE', title, message);
+    }
+  }
 
   // ---------- HELPERS ----------
   private async getUser(userId: number) {
@@ -149,13 +162,20 @@ export class SquadService {
       throw new BadRequestException("User already in a squad");
     }
 
-    return prisma.user.update({
+    const updated = await prisma.user.update({
       where: { userId },
       data: {
         squadId,
         squadRole: SquadRole.PLAYER
       }
     });
+    await this.notifySquadMembersExcept(
+      squadId,
+      userId,
+      'Squad update',
+      `${updated.userName} joined your squad.`,
+    );
+    return updated;
   }
 
   // ---------- REMOVE MEMBER ----------
@@ -170,13 +190,20 @@ export class SquadService {
       throw new BadRequestException("Cannot remove captain or vice captain");
     }
 
-    return prisma.user.update({
+    const updated = await prisma.user.update({
       where: { userId },
       data: {
         squadId: null,
         squadRole: null
       }
     });
+    await this.notifySquadMembersExcept(
+      squadId,
+      userId,
+      'Squad update',
+      `${user.userName} was removed from your squad.`,
+    );
+    return updated;
   }
 
   // ---------- LEAVE SQUAD ----------
@@ -193,13 +220,23 @@ export class SquadService {
       throw new BadRequestException("Captain or vice captain cannot leave squad");
     }
 
-    return prisma.user.update({
+    const squadId = user.squadId;
+    const updated = await prisma.user.update({
       where: { userId },
       data: {
         squadId: null,
         squadRole: null
       }
     });
+    if (squadId) {
+      await this.notifySquadMembersExcept(
+        squadId,
+        userId,
+        'Squad update',
+        `${user.userName} left the squad.`,
+      );
+    }
+    return updated;
   }
 
   // ---------- LEADERBOARDS ----------
@@ -262,13 +299,20 @@ export class SquadService {
       throw new BadRequestException("Squad is full");
     }
 
-    return prisma.user.update({
+    const updated = await prisma.user.update({
       where: { userId },
       data: {
         squadId,
         squadRole: SquadRole.PLAYER
       }
     });
+    await this.notifySquadMembersExcept(
+      squadId,
+      userId,
+      'Squad update',
+      `${updated.userName} joined your squad.`,
+    );
+    return updated;
   }
 
   // GET /squads?query=alpha

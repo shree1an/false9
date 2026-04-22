@@ -13,6 +13,7 @@ jest.mock('../lib/prisma.js', () => ({
       create: jest.fn(),
       findUnique: jest.fn(),
       update: jest.fn(),
+      findMany: jest.fn(),
     },
     arena: {
       create: jest.fn(),
@@ -33,6 +34,7 @@ describe('AuthService', () => {
   let authService: AuthService;
   let jwtService: JwtService;
   let userService: UserService;
+  let notificationService: { createNotification: jest.Mock };
 
   const mockUser = {
     userId: 1,
@@ -64,8 +66,9 @@ describe('AuthService', () => {
       getUserByEmail: jest.fn(),
       getUserByUsername: jest.fn(),
     } as any;
+    notificationService = { createNotification: jest.fn() };
 
-    authService = new AuthService(jwtService, userService);
+    authService = new AuthService(jwtService, userService, notificationService as any);
     jest.clearAllMocks();
   });
 
@@ -191,8 +194,9 @@ describe('AuthService', () => {
 
     it('should register an arena and return arenaId', async () => {
       (prisma.user.findUnique as jest.Mock).mockResolvedValue(arenaOwner);
-      (prisma.arena.create as jest.Mock).mockResolvedValue({ arenaId: 10 });
+      (prisma.arena.create as jest.Mock).mockResolvedValue({ arenaId: 10, arenaName: 'Test Arena' });
       (prisma.user.update as jest.Mock).mockResolvedValue({});
+      (prisma.user.findMany as jest.Mock).mockResolvedValue([]);
 
       const result = await authService.registerArena(2, arenaDto);
 

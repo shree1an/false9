@@ -26,7 +26,7 @@ class MatchWebSocketService {
     return new Promise((resolve, reject) => {
       try {
         // Use the same IP and port as the API backend
-        const baseUrl = 'http://192.168.1.7:3000';
+        const baseUrl = 'http://192.168.18.18:3000';
         
         this.socket = io(baseUrl, {
           query: {

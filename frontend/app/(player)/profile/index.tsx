@@ -32,6 +32,8 @@ export type UserProfile = {
   profileImage: string | null;
   position: string[];
   skillTags: string[];
+  matchesPlayed: number;
+  rankingPoints: number;
   squadRole: string | null;
   squad: {
     squadId: number;
@@ -117,7 +119,7 @@ export default function ProfileScreen() {
         <SkillRating user={user} />
         <EditProfileButton onPress={() => router.push("/profile/editProfile")} />
         <CurrentSquad squad={user.squad} />
-        <RecentMatches />
+        <RecentMatches userId={user.userId} />
         {/* Logout Button */}
         <TouchableOpacity 
           style={[styles.logoutButton, { borderColor: C.border }]} 

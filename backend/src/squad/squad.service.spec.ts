@@ -14,6 +14,7 @@ jest.mock('../lib/prisma.js', () => ({
     },
     user: {
       findUnique: jest.fn(),
+      findMany: jest.fn(),
       update: jest.fn(),
       count: jest.fn(),
     },
@@ -32,6 +33,7 @@ const mockUserService = {
 
 describe('SquadService', () => {
   let squadService: SquadService;
+  const mockNotificationService = { createNotification: jest.fn() };
 
   const mockUser = {
     userId: 1,
@@ -80,8 +82,9 @@ describe('SquadService', () => {
   } as any;
 
   beforeEach(() => {
-    squadService = new SquadService(mockUserService);
+    squadService = new SquadService(mockUserService, mockNotificationService as any);
     jest.clearAllMocks();
+    (prisma.user.findMany as jest.Mock).mockResolvedValue([]);
   });
 
   // ─── createSquad() ────────────────────────────────────────────────────────
@@ -568,6 +571,7 @@ describe('SquadService', () => {
         squadId: 10,
         squadName: 'Alpha Squad',
         memberCount: 2,
+        squadXP: 1000,
       });
     });
 

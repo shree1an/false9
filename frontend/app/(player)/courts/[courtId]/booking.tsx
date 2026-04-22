@@ -29,6 +29,7 @@ import BookingPriceSummary from "@/components/booking/BookingPriceSummary";
 import BookingReviews      from "@/components/booking/BookingReviews";
 import { matchAPI } from "@/api/match.api";
 import { formatLocalDateYYYYMMDD, getLocalSlotDateTime, isSameLocalDay } from "@/utils/date";
+import PageHeader from "@/components/layout/PageHeader";
 
 type Props = {
   courtId?: string;
@@ -186,6 +187,7 @@ export default function BookingScreen({ courtId: courtIdProp, onSuccess, createC
 
   return (
     <View style={{ flex: 1, backgroundColor: "transparent" }}>
+      <PageHeader title="Book Court" onBack={() => router.back()} />
       <ScrollView showsVerticalScrollIndicator={false}>
         <BookingImageSlider
           images={(() => {

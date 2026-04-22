@@ -30,6 +30,18 @@ export default function ProfileHeader({ user }: Props) {
 
       {/* Name + position */}
       <Text style={[styles.username, { color: C.text }]}>{user.userName}</Text>
+
+      <View style={styles.statsRow}>
+        <View style={[styles.statCard, { borderColor: C.border, backgroundColor: C.card }]}>
+          <Text style={[styles.statValue, { color: C.primary }]}>{user.matchesPlayed}</Text>
+          <Text style={[styles.statLabel, { color: C.textMuted }]}>Matches Played</Text>
+        </View>
+        <View style={[styles.statCard, { borderColor: C.border, backgroundColor: C.card }]}>
+          <Text style={[styles.statValue, { color: C.primary }]}>{user.rankingPoints}</Text>
+          <Text style={[styles.statLabel, { color: C.textMuted }]}>Ranking Points</Text>
+        </View>
+      </View>
+
       {/* Position pills */}
       {user.position.length > 0 && (
         <View style={styles.positionRow}>
@@ -72,6 +84,27 @@ const styles = StyleSheet.create({
   username: {
     fontSize: 28, fontWeight: "800",
     textAlign: "center", marginTop: 8, marginBottom: 10,
+  },
+  statsRow: {
+    flexDirection: "row",
+    gap: 10,
+    marginBottom: 12,
+  },
+  statCard: {
+    flex: 1,
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingVertical: 10,
+    alignItems: "center",
+  },
+  statValue: {
+    fontSize: 20,
+    fontWeight: "800",
+  },
+  statLabel: {
+    marginTop: 2,
+    fontSize: 11,
+    fontWeight: "600",
   },
   role: {
     fontSize: 12, fontWeight: "700", letterSpacing: 2,

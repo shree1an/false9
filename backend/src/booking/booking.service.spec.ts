@@ -27,9 +27,10 @@ import { prisma } from '../lib/prisma.js';
 
 describe('BookingService', () => {
   let bookingService: BookingService;
+  const mockNotificationService = { createNotification: jest.fn() };
 
   beforeEach(() => {
-    bookingService = new BookingService();
+    bookingService = new BookingService(mockNotificationService as any);
     jest.clearAllMocks();
   });
 
@@ -107,6 +108,7 @@ describe('BookingService', () => {
       expect(prisma.booking.update).toHaveBeenCalledWith({
         where: { bookingId },
         data: { status: BookingStatus.APPROVED },
+        include: { slot: { include: { court: true } } },
       });
     });
 

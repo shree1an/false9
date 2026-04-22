@@ -324,9 +324,12 @@ export class MatchService {
     // Get match
     const match = await prisma.match.findUnique({
       where: { matchId },
-      include: { host: true, slot: { include: { court: true } } },
+      include: { host: true, slot: { include: { court: true } }, players: true },
     });
     if (!match) throw new NotFoundException('Match not found');
+    if (match.isResultUpdated) {
+      throw new BadRequestException('Match result already updated');
+    }
 
     // Validate arena owner
     if (match.slot?.court) {
@@ -347,18 +350,19 @@ export class MatchService {
       winnerSquadId = dto.winnerTeam === Team.ALPHA ? match.squadAId : match.squadBId;
     }
 
-    const updatedMatch = await prisma.match.update({
+    await prisma.match.update({
       where: { matchId },
       data: {
         winnerTeam: dto.winnerTeam,
         scoreAlpha: dto.scoreAlpha,
         scoreBravo: dto.scoreBravo,
         isResultUpdated: true,
-        status: MatchStatus.CONFIRMED, // or COMPLETED if you add it
+        status: MatchStatus.COMPLETED,
         winnerSquadId,
       },
     });
 
+    await this.rewardCompletedMatchPlayers(matchId, match.players.map((p) => p.userId));
     return this.getMatchResponse(matchId);
   }
 
@@ -765,6 +769,7 @@ export class MatchService {
     const match = await prisma.match.findUnique({
       where: { matchId },
       include: {
+        players: true,
         slot: {
           include: {
             court: {
@@ -825,10 +830,25 @@ export class MatchService {
         winnerTeam,
         winnerSquadId,
         isResultUpdated: true,
+        status: MatchStatus.COMPLETED,
       },
     });
 
+    await this.rewardCompletedMatchPlayers(matchId, match.players.map((p) => p.userId));
     return this.getMatchResponse(matchId);
+  }
+
+  private async rewardCompletedMatchPlayers(matchId: number, playerIds: number[]): Promise<void> {
+    const uniquePlayerIds = Array.from(new Set(playerIds));
+    if (!uniquePlayerIds.length) return;
+
+    await prisma.user.updateMany({
+      where: { userId: { in: uniquePlayerIds } },
+      data: {
+        matchesPlayed: { increment: 1 },
+        rankingPoints: { increment: 1 },
+      },
+    });
   }
 
   /**

@@ -11,7 +11,7 @@ import { Team, BookingStatus, MatchStatus } from '../../generated/prisma/enums.j
 
 jest.mock('../lib/prisma.js', () => ({
   prisma: {
-    user: { findUnique: jest.fn() },
+    user: { findUnique: jest.fn(), updateMany: jest.fn() },
     squad: { findUnique: jest.fn() },
     match: {
       findUnique: jest.fn(),
@@ -317,6 +317,7 @@ describe('MatchService', () => {
       ...mockMatch,
       slot: { court: { arenaId: 5, courtName: 'Court A' } },
       isSquadMatch: false,
+      players: [{ userId: 1 }, { userId: 2 }],
     };
 
     it('should update match result successfully', async () => {
@@ -325,12 +326,21 @@ describe('MatchService', () => {
         .mockResolvedValueOnce(mockMatch);
       (prisma.user.findUnique as jest.Mock).mockResolvedValue({ ...mockUser, arenaId: 5 });
       (prisma.match.update as jest.Mock).mockResolvedValue({});
+      (prisma.user.updateMany as jest.Mock).mockResolvedValue({ count: 1 });
 
       const result = await matchService.updateMatchResult(1, 1, resultDto);
 
       expect(prisma.match.update).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({ winnerTeam: Team.ALPHA }),
+        })
+      );
+      expect(prisma.user.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            matchesPlayed: { increment: 1 },
+            rankingPoints: { increment: 1 },
+          }),
         })
       );
       expect(result.matchId).toBe(1);
@@ -358,6 +368,16 @@ describe('MatchService', () => {
 
       await expect(matchService.updateMatchResult(1, 1, resultDto))
         .rejects.toThrow(new BadRequestException('Match not linked to slot/arena'));
+    });
+
+    it('should throw BadRequestException if result already updated', async () => {
+      (prisma.match.findUnique as jest.Mock).mockResolvedValue({
+        ...matchWithSlot,
+        isResultUpdated: true,
+      });
+
+      await expect(matchService.updateMatchResult(1, 1, resultDto))
+        .rejects.toThrow(new BadRequestException('Match result already updated'));
     });
   });
 
@@ -500,10 +520,12 @@ describe('MatchService', () => {
   describe('updateMatchWinner()', () => {
     const matchForWinner = {
       ...mockMatch,
+      status: MatchStatus.CONFIRMED, // Add this line
       isSquadMatch: true,
       squadAId: 1,
       squadBId: 2,
       isResultUpdated: false,
+      players: [{ userId: 1 }, { userId: 2 }],
       slot: {
         court: {
           arena: {
@@ -518,14 +540,16 @@ describe('MatchService', () => {
         .mockResolvedValueOnce(matchForWinner)
         .mockResolvedValueOnce(mockMatch);
       (prisma.match.update as jest.Mock).mockResolvedValue({});
+      (prisma.user.updateMany as jest.Mock).mockResolvedValue({ count: 2 });
 
-      const result = await matchService.updateMatchWinner(1, 1, 1); // winnerSquadId = squadAId
+      const result = await matchService.updateMatchWinner(1, 1, 1);
 
       expect(prisma.match.update).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({ winnerTeam: Team.ALPHA, winnerSquadId: 1 }),
         })
       );
+      expect(prisma.user.updateMany).toHaveBeenCalled();
       expect(result.matchId).toBe(1);
     });
 
@@ -549,7 +573,8 @@ describe('MatchService', () => {
 
     it('should throw BadRequestException if result already updated', async () => {
       (prisma.match.findUnique as jest.Mock).mockResolvedValue({
-        ...matchForWinner, isResultUpdated: true,
+        ...matchForWinner, 
+        isResultUpdated: true,
       });
 
       await expect(matchService.updateMatchWinner(1, 1, 1))
@@ -559,13 +584,14 @@ describe('MatchService', () => {
     it('should throw BadRequestException if invalid winner squad ID', async () => {
       (prisma.match.findUnique as jest.Mock).mockResolvedValue(matchForWinner);
 
-      await expect(matchService.updateMatchWinner(1, 1, 999)) // 999 not squadA or squadB
+      await expect(matchService.updateMatchWinner(1, 1, 999))
         .rejects.toThrow(new BadRequestException('Invalid winner squad ID'));
     });
 
     it('should throw BadRequestException if match is not a squad match', async () => {
       (prisma.match.findUnique as jest.Mock).mockResolvedValue({
-        ...matchForWinner, isSquadMatch: false,
+        ...matchForWinner, 
+        isSquadMatch: false,
       });
 
       await expect(matchService.updateMatchWinner(1, 1, 1))

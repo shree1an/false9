@@ -37,6 +37,13 @@ function TabButton({
           size={20}
           color={focused ? C.primary : C.tabIconDefault}
         />
+        {screen.badgeCount > 0 ? (
+          <View style={btnStyles.badge}>
+            <Text style={btnStyles.badgeText}>
+              {screen.badgeCount > 99 ? "99+" : screen.badgeCount}
+            </Text>
+          </View>
+        ) : null}
         <Text
           style={[
             btnStyles.label,
@@ -59,6 +66,7 @@ const btnStyles = StyleSheet.create({
     justifyContent: "center",
   },
   pill: {
+    position: "relative",
     flexDirection: "column",
     alignItems: "center",
     justifyContent: "center",
@@ -75,6 +83,24 @@ const btnStyles = StyleSheet.create({
   },
   labelActive: {
     fontFamily: Fonts.bold,   // only weight changes here, color is always inline
+  },
+  badge: {
+    position: "absolute",
+    top: 0,
+    right: 8,
+    minWidth: 16,
+    height: 16,
+    borderRadius: 8,
+    backgroundColor: "#ef4444",
+    paddingHorizontal: 4,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  badgeText: {
+    color: "#ffffff",
+    fontSize: 10,
+    fontFamily: Fonts.bold,
+    lineHeight: 12,
   },
 });
 
@@ -102,12 +128,16 @@ export default function BottomTabs({ screens }: any) {
           options={{
             title: screen.title,
             tabBarIcon: () => null,
-            tabBarButton: (props) => (
-              <TabButton
-                {...props}
-                screen={screen}
-              />
-            ),
+            ...(screen.hidden
+              ? { href: null }
+              : {
+                  tabBarButton: (props) => (
+                    <TabButton
+                      {...props}
+                      screen={screen}
+                    />
+                  ),
+                }),
           }}
         />
       ))}

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useContext } from "react";
 import { Alert, ActivityIndicator, View } from "react-native";
-import { useFocusEffect } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { AuthContext } from "@/context/AuthContext";
 import LobbyList from "@/components/lobby/LobbyList";
@@ -284,12 +284,6 @@ export default function LobbyScreen() {
     }
   };
 
-  const handleInvitePlayer = (teamIndex: number, slotIndex: number) => {
-    Alert.alert("Invite Player", "Feature coming soon", [
-      { text: "OK", style: "default" },
-    ]);
-  };
-
   const handleRemovePlayer = async (playerId: string) => {
     if (!activeMatch) return;
     Alert.alert("Remove Player", "Remove this player?", [
@@ -355,7 +349,6 @@ export default function LobbyScreen() {
         teamAlphaPlayers={teamAlphaPlayers}
         teamBravoPlayers={teamBravoPlayers}
         currentUser={currentUser}
-        onInvitePlayer={handleInvitePlayer}
         onRemovePlayer={handleRemovePlayer}
         onStartMatchmaking={handleStartMatchmaking}
         onLeaveLobby={handleLeaveLobby}
@@ -378,6 +371,7 @@ export default function LobbyScreen() {
       hostedLobbies={hostedMatches.map(mapMatchToLobby)}
       joinedLobbies={joinedMatches.map(mapMatchToLobby)}
       publicLobbies={publicMatches.map(mapMatchToLobby)}
+      onBack={() => router.back()}
       onJoinLobby={handleJoinLobby}
       onJoinByCode={handleJoinByCode}
       onCreateLobby={handleCreateLobby}

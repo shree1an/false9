@@ -176,14 +176,9 @@ export default function MatchScreen() {
   };
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.background }]}>
+    <View style={[styles.container]}>
       {/* Header */}
       <View style={styles.header}>
-        <View style={styles.logoContainer}>
-          <View style={[styles.logo, { borderColor: colors.primary }]}>
-            <Ionicons name="game-controller" size={20} color={colors.primary} />
-          </View>
-        </View>
         <Text style={[styles.headerTitle, { color: colors.primary, fontFamily: Fonts.bold }]}>
           KICK OFF
         </Text>

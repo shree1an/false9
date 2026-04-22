@@ -3,7 +3,6 @@ import { SquadService } from './squad.service.js';
 import { SquadController } from './squad.controller.js';
 import { UserModule } from '../user/user.module.js';
 import { UserService } from '../user/user.service.js';
-
 @Module({
   imports: [UserModule],
   controllers: [SquadController],

@@ -13,6 +13,8 @@ import { AdminSeed } from './seeds/admin.seed.js';
 import { AdminModule } from './admin/admin.module.js';
 import { ReviewModule } from './review/review.module.js';
 import { ScheduleModule } from '@nestjs/schedule/dist/index.js';
+import { NotificationModule } from './notification/notification.module.js';
+import { NotificationCoreModule } from './notification/notification-core.module.js';
 
 @Module({
   imports: [
@@ -27,6 +29,8 @@ import { ScheduleModule } from '@nestjs/schedule/dist/index.js';
     BookingModule,
     MatchModule,
     ReviewModule,
+    NotificationCoreModule,
+    NotificationModule,
   ],
   controllers: [AppController],
   providers: [AppService, AdminSeed],

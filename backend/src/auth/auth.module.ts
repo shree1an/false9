@@ -8,7 +8,6 @@ import { UserService } from '../user/user.service.js';
 import { UserModule } from '../user/user.module.js';
 import { JwtStrategy } from './jwt.strategy.js';
 import { RolesGuard } from './roles.guard.js';
-
 @Module({
   imports: [
     UserModule,

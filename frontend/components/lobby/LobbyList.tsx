@@ -5,6 +5,7 @@ import { useThemeColors } from "@/hooks/use-theme-color";
 import { Fonts } from "@/constants/theme";
 import LobbyRoomCard from "./LobbyRoomCard";
 import LobbyStats from "./LobbyStats";
+import PageHeader from "@/components/layout/PageHeader";
 
 type Lobby = {
   id: string;
@@ -37,6 +38,7 @@ type Props = {
   queueCount: number;
   averageWait: string;
   userId?: number;
+  onBack?: () => void;
 };
 
 export default function LobbyList({
@@ -50,6 +52,7 @@ export default function LobbyList({
   queueCount,
   averageWait,
   userId,
+  onBack,
 }: Props) {
   const C = useThemeColors();
   const [search, setSearch] = React.useState("");
@@ -70,12 +73,11 @@ export default function LobbyList({
   return (
     <View style={styles.container}>
       {/* Header */}
-      <View style={styles.header}>
-        <Text style={[styles.title, { color: "#D4FF00" }]}>MATCHMAKING</Text>
-        <TouchableOpacity>
-          <Ionicons name="settings-outline" size={28} color={C.text} />
-        </TouchableOpacity>
-      </View>
+      <PageHeader
+        title="Matchmaking"
+        onBack={onBack}
+        rightContent={<Ionicons name="settings-outline" size={22} color={C.text} />}
+      />
 
       {/* Find Lobby Title */}
       <Text style={[styles.findTitle, { color: C.text }]}>FIND LOBBY</Text>
@@ -183,19 +185,6 @@ export default function LobbyList({
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingHorizontal: 20,
-    paddingTop: 16,
-    paddingBottom: 12,
-  },
-  title: {
-    fontSize: 20,
-    fontWeight: "900",
-    letterSpacing: 1.5,
-  },
   findTitle: {
     fontSize: 32,
     fontWeight: "900",

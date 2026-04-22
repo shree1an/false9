@@ -18,7 +18,7 @@ async function bootstrap() {
   const port = 3000;
   await app.listen(port, '0.0.0.0');
 
-  console.log(`Server running at: http://192.168.1.7:${port}`);
-  console.log(`Swagger running at: http://192.168.1.7:${port}/api`);
+  console.log(`Server running at: http://192.168.18.18:${port}`);
+  console.log(`Swagger running at: http://192.168.18.18:${port}/api`);
 }
 bootstrap();

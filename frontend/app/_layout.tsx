@@ -4,6 +4,7 @@ import { Stack } from "expo-router";
 import "react-native-reanimated";
 
 import { AuthProvider } from "../context/AuthContext";
+import { NotificationProvider } from "../context/NotificationContext";
 
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import ScreenBackground from "@/components/layout/ScreenBackground";
@@ -37,11 +38,13 @@ export default function RootLayout() {
 
   return (
     <AuthProvider>
-      <ThemeProvider value={colorScheme === "dark" ? MyDarkTheme : MyLightTheme}>
-      <ScreenBackground>
-        <Stack screenOptions={{ headerShown: false }} />
-      </ScreenBackground>
-      </ThemeProvider>
+      <NotificationProvider>
+        <ThemeProvider value={colorScheme === "dark" ? MyDarkTheme : MyLightTheme}>
+          <ScreenBackground>
+            <Stack screenOptions={{ headerShown: false }} />
+          </ScreenBackground>
+        </ThemeProvider>
+      </NotificationProvider>
     </AuthProvider>
   );
 }

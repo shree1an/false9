@@ -143,11 +143,11 @@ export default function HomeDashboard() {
         {/* ── Top stats ── */}
         <SectionHeader title="Overview" />
         <View style={styles.statsRow}>
-          <StatCard label="Users" value={users.length} />
-          <StatCard label="Arenas" value={arenas.length} />
+          <StatCard label="Users" value={users.length} accent/>
+          <StatCard label="Arenas" value={arenas.length} accent/>
         </View>
         <View style={[styles.statsRow, { marginTop: 8 }]}>
-          <StatCard label="Matches" value={matches.length} />
+          <StatCard label="Matches" value={matches.length} accent/>
           <StatCard label="Squads" value={squads?.length ?? 0} accent />
         </View>
 
@@ -155,9 +155,9 @@ export default function HomeDashboard() {
         <SectionHeader title="User Breakdown" />
         <InsightTable
           rows={[
-            { label: "Players",      value: playerCount },
-            { label: "Arena Owners", value: ownerCount },
-            { label: "Admins",       value: adminCount },
+            { label: "Players",      value: playerCount , accent: true},
+            { label: "Arena Owners", value: ownerCount, accent: true },
+            { label: "Admins",       value: adminCount, accent: true },
             { label: "Active accounts", value: `${activeUsers} / ${users.length}`, accent: true },
           ]}
         />
@@ -167,7 +167,7 @@ export default function HomeDashboard() {
         <InsightTable
           rows={[
             { label: "Verified",   value: verifiedArenas, accent: true },
-            { label: "Pending verification", value: pendingArenas },
+            { label: "Pending verification", value: pendingArenas, accent: true },
             { label: "Verification rate",
               value: arenas.length
                 ? `${Math.round((verifiedArenas / arenas.length) * 100)}%`

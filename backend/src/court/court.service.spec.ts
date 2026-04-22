@@ -81,14 +81,18 @@ describe('CourtService', () => {
   });
 
   // ─── getCourtbyId() ──────────────────────────────────────────────────────
-
   describe('getCourtbyId()', () => {
     it('should return court when found', async () => {
       (prisma.court.findUnique as jest.Mock).mockResolvedValue(mockCourt);
 
       const result = await courtService.getCourtbyId(1);
 
-      expect(prisma.court.findUnique).toHaveBeenCalledWith({ where: { courtId: 1 } });
+      expect(prisma.court.findUnique).toHaveBeenCalledWith({ 
+        where: { courtId: 1 },
+        include: {
+          arena: true,
+        },
+      });
       expect(result).toBe(mockCourt);
     });
 

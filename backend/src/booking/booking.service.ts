@@ -1,9 +1,11 @@
 import { Injectable, BadRequestException, ForbiddenException } from '@nestjs/common';
 import { prisma } from '../lib/prisma.js';
 import { BookingStatus, Role } from '../../generated/prisma/enums.js';
+import { NotificationService } from '../notification/notification.service.js';
 
 @Injectable()
 export class BookingService {
+  constructor(private readonly notificationService: NotificationService) {}
 
   async bookSlot(userId: number, slotId: number, bookingDate: string) {
     // 1. Check slot exists
@@ -22,14 +24,45 @@ export class BookingService {
     });
     if (exists) throw new BadRequestException('Slot already booked for this date');
 
-    return prisma.booking.create({
+    const booking = await prisma.booking.create({
       data: {
         userId,
         slotId,
         bookingDate: date,
         status: BookingStatus.PENDING,
       },
+      include: {
+        slot: {
+          include: {
+            court: {
+              include: {
+                arena: { include: { users: true } },
+              },
+            },
+          },
+        },
+      },
     });
+
+    const courtName = booking?.slot?.court?.courtName ?? 'the court';
+    await this.notificationService.createNotification(
+      userId,
+      'BOOKING_CONFIRMATION',
+      'Booking request received',
+      `Your booking for ${courtName} on ${new Date(booking.bookingDate).toLocaleDateString()} is pending approval.`,
+    );
+
+    const owners = (booking?.slot?.court?.arena?.users ?? []).filter((u) => u.role === Role.ARENA_OWNER);
+    for (const owner of owners) {
+      await this.notificationService.createNotification(
+        owner.userId,
+        'OWNER_ALERT',
+        'New booking request',
+        `A player requested a booking for ${courtName}.`,
+      );
+    }
+
+    return booking;
   }
 
   async updateBookingStatus(bookingId: number, status: BookingStatus, userId: number, role: Role) {
@@ -68,7 +101,31 @@ export class BookingService {
     )
       throw new BadRequestException('Booking cannot be cancelled');
 
-    return prisma.booking.update({ where: { bookingId }, data: { status } });
+    const updated = await prisma.booking.update({
+      where: { bookingId },
+      data: { status },
+      include: { slot: { include: { court: true } } },
+    });
+
+    const courtName = updated?.slot?.court?.courtName ?? 'the court';
+    if (status === BookingStatus.CANCELLED && updated.userId) {
+      await this.notificationService.createNotification(
+        updated.userId,
+        'BOOKING_CANCELLATION',
+        'Booking cancelled',
+        `Your booking for ${courtName} has been cancelled.`,
+      );
+    }
+    if (status === BookingStatus.APPROVED && updated.userId) {
+      await this.notificationService.createNotification(
+        updated.userId,
+        'BOOKING_CONFIRMATION',
+        'Booking confirmed',
+        `Your booking for ${courtName} is confirmed.`,
+      );
+    }
+
+    return updated;
   }
 
   async getMyBookings(userId: number) {

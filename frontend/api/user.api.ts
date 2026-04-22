@@ -9,4 +9,5 @@ export const updateMe = (data: {
   email?: string;
   position?: string[];
   skillTags?: string[];
+  profileImage?: string;
 }) => api.patch("/user/me", data);

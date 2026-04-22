@@ -10,13 +10,15 @@ import { RegisterDto } from './dto/register.dto.js'
 import { LoginDto } from './dto/login.dto.js'
 import { RegisterArenaDto } from './dto/arena.dto.js';
 import { UserService } from '../user/user.service.js';
-import { Role } from '../../generated/prisma/client.js';
+import { Role } from '../../generated/prisma/enums.js';
+import { NotificationService } from '../notification/notification.service.js';
 
 @Injectable()
 export class AuthService {
   constructor(
     private jwtService: JwtService,
-    private userService: UserService
+    private userService: UserService,
+    private notificationService: NotificationService,
   ) {}
 
   private async validateRegistration(dto: RegisterDto) {
@@ -146,6 +148,19 @@ export class AuthService {
       where: { userId: ownerId },
       data: { arenaId: arena.arenaId },
     });
+
+    const admins = await prisma.user.findMany({
+      where: { role: Role.ADMIN },
+      select: { userId: true },
+    });
+    for (const admin of admins) {
+      await this.notificationService.createNotification(
+        admin.userId,
+        'ADMIN_ALERT',
+        'New arena registration',
+        `Arena "${arena.arenaName}" has been registered and may need verification.`,
+      );
+    }
 
     return {
       message: 'Arena registered successfully',
