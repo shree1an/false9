@@ -104,8 +104,8 @@ export default function MatchScreen() {
       await matchAPI.joinMatchByCode(code.toUpperCase(), { team: 'ALPHA', position: 0 });
       router.push('/match/LobbyScreen');
     } catch (e: any) {
-      Alert.alert('Error', e.response?.data?.message ?? 'Failed to join lobby with this code');
-      console.error('Join by code error:', e);
+      Alert.alert('Invalid code', 'Please enter a valid lobby code.');
+      router.replace('/match/LobbyScreen');
     }
   };
 

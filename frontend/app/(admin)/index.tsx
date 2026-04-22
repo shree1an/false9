@@ -198,10 +198,10 @@ export default function HomeDashboard() {
         <InsightTable
           rows={[
             { label: "Live / Open",   value: liveMatches,      accent: true },
-            { label: "Confirmed",     value: confirmedMatches },
-            { label: "Results logged",value: completedMatches },
-            { label: "Squad matches", value: squadMatches },
-            { label: "Private lobbies", value: privateMatches },
+            { label: "Confirmed",     value: confirmedMatches, accent: true },
+            { label: "Results logged",value: completedMatches, accent: true },
+            { label: "Squad matches", value: squadMatches, accent: true },
+            { label: "Private lobbies", value: privateMatches, accent: true },
           ]}
         />
 
@@ -211,10 +211,10 @@ export default function HomeDashboard() {
             <SectionHeader title="Top Squad" />
             <InsightTable
               rows={[
-                { label: "Name", value: topSquad.squadName },
+                { label: "Name", value: topSquad.squadName, accent: true },
                 { label: "XP", value: topSquad.squadXP, accent: true },
                 { label: "Rating", value: topSquad.squadPowerRating ?? "—", accent: true },
-                { label: "Members", value: topSquad.users?.length ?? "—" },
+                { label: "Members", value: topSquad.users?.length ?? "—", accent: true },
               ]}
             />
           </>

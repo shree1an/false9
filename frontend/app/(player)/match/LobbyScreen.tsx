@@ -214,7 +214,9 @@ export default function LobbyScreen() {
       setActiveMatch(updated);
       setCurrentView("room");
     } catch (e: any) {
-      Alert.alert("Error", e.response?.data?.message ?? "Invalid code");
+      setActiveMatch(null);
+      setCurrentView("list");
+      Alert.alert("Invalid code", "Please enter a valid lobby code.");
     }
   };
 
